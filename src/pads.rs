@@ -156,7 +156,7 @@ impl Variant {
     }
 
     /// The pins whose pad registers this block has, in snapshot order.
-    fn pins(self) -> core::ops::Range<usize> {
+    fn pins(self) -> ::core::ops::Range<usize> {
         match self {
             Variant::Bank0 => 0..48,
             Variant::Qspi => 2..8,
@@ -270,7 +270,7 @@ impl Registers {
 }
 
 impl RegBlock for Registers {
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         if let Some(n) = self.variant.pin(offset) {
             let bank = self.bank();
             // "Otherwise it is read-only zero" (§10.6.1).

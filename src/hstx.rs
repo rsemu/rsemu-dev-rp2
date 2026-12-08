@@ -161,8 +161,8 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::any::Any;
-use core::fmt;
+use ::core::any::Any;
+use ::core::fmt;
 
 use crate::core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
@@ -1278,7 +1278,7 @@ impl RegBlock for Ctrl {
         self.0.reset.held()
     }
 
-    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(self.0.read_ctrl(offset))
     }
 
@@ -1301,7 +1301,7 @@ impl RegBlock for Fifo {
         self.0.reset.held()
     }
 
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(self.0.read_fifo(offset, attrs))
     }
 

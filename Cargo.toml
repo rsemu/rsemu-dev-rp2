@@ -1,0 +1,150 @@
+[package]
+name          = "rsemu-dev-rp2"
+version       = "0.1.0"
+edition       = "2024"
+# The floor rsemu holds to (its Cargo.toml says why); CI builds on it.
+rust-version  = "1.91"
+authors       = ["Karpeles Lab Inc."]
+license       = "MIT"
+description   = "Raspberry Pi RP2350 peripherals and boards for the rsemu emulator"
+repository    = "https://github.com/rsemu/rsemu-dev-rp2"
+homepage      = "https://github.com/rsemu/rsemu"
+readme        = "README.md"
+keywords      = ["emulator", "emulation", "no_std"]
+categories    = ["emulators", "no-std"]
+# What ships is what a dependent compiles: `src/` and the files it
+# `include_str!`s. Tests, docs, scripts and CI stay in the repository, and so
+# do the in-tree unit-test files, which only `cfg(test)` declares.
+exclude = [
+    "/.github",
+    "/docs",
+    "/scripts",
+    "/tests",
+    "/fuzz",
+    "/benches",
+    "/CLAUDE.md",
+    "/release-plz.toml",
+    "/CHANGELOG.md",
+    "/src/**/tests.rs",
+    "/src/**/tests/",
+    "/src/**/tests_*.rs",
+    "/src/**/*tests.rs",
+    "/src/**/conformance.rs",
+    "/machines/tests",
+    "/src/regsweep.rs",
+]
+
+[dependencies]
+rsemu-core = { version = "0.1", default-features = false }
+rsemu-bus = { version = "0.1", default-features = false }
+rsemu-cpu-riscv = { version = "0.1", default-features = false, optional = true }
+rsemu-cpu-arm = { version = "0.1", default-features = false }
+rsemu-dev-platform = { version = "0.1", default-features = false }
+rsemu-dev-storage = { version = "0.1", default-features = false, optional = true }
+rsemu-dev-display = { version = "0.1", default-features = false }
+rsemu-dev-usb = { version = "0.1", default-features = false, optional = true }
+
+[features]
+# `std` is a default feature, as in rsemu: `--no-default-features` is the
+# `no_std` build. A dependent names exactly the components it wants; every
+# component feature has the same name as in rsemu, and a name that belongs to
+# another rsemu crate is forwarded to it (docs/split/design.md §3).
+default = ["std", "dev-rp2350"]
+
+# `cpu-arm`'s `cpu-arm-v7m`, forwarded: the code here names it.
+cpu-arm-v7m = ["rsemu-cpu-arm/cpu-arm-v7m"]
+
+# `cpu-arm`'s `cpu-arm-v8m`, forwarded: the code here names it.
+cpu-arm-v8m = ["rsemu-cpu-arm/cpu-arm-v8m", "cpu-arm-v7m"]
+
+# `dev-storage`'s `dev-flash-spinor`, forwarded: the code here names it.
+dev-flash-spinor = ["rsemu-dev-storage", "rsemu-dev-storage/dev-flash-spinor", "rsemu-bus/bus-spi", "rsemu-core/dev-medium"]
+
+# `dev-storage`'s `dev-psram-qspi`, forwarded: the code here names it.
+dev-psram-qspi = ["rsemu-dev-storage", "rsemu-dev-storage/dev-psram-qspi", "rsemu-bus/bus-spi"]
+
+# The Raspberry Pi RP2350's own blocks (src/dev/rp2): the `rp.*` classes --
+# RESETS first, the rest of the SoC as they land -- and the atomic
+# XOR/SET/CLR register aliases every one of them decodes. From the RP2350
+# datasheet and pico-sdk's BSD-3-Clause register headers. `no_std + alloc`, no
+# `unsafe`, no dependencies. Pulls `dev-arm` for one type: an RP2350 UART is an
+# ARM PL011 behind a bus interposer, so `rp.uart` wraps `dev::arm::pl011`
+# rather than carrying a second copy of it. Needs `bus-spi`: the QMI (`rp.qmi`)
+# is an SPI master, and the flash it executes from is whatever serial memory a
+# board puts on that bus (`dev-flash-spinor`, which a machine feature names);
+# the two PL022s (`rp.spi`) are masters on buses of their own. Needs `bus-i2c`
+# for the two DW_apb_i2c controllers (`rp.i2c`), likewise, and `bus-usb` for the
+# USB controller (`rp.usb`): in device mode it is a device on that fabric, which
+# is what a host -- a modelled controller, a test -- enumerates it through, and
+# in host mode it drives whatever device a board puts on the same bus.
+# `dev-medium` because the OTP (`rp.otp`) is storage a guest writes: its fuse
+# array can be a host file (`--drive otp=otp.bin`), through the seam every
+# drive uses. That feature is empty -- no dependency, one `no_std` module.
+dev-rp2350 = ["rsemu-dev-platform/dev-arm", "rsemu-bus/bus-spi", "rsemu-bus/bus-i2c", "rsemu-bus/bus-usb", "rsemu-core/dev-medium", "rsemu-core/dev-fdt", "rsemu-dev-platform/dev-rp2350"]
+
+# `dev-display`'s `dev-ssd1306`, forwarded: the code here names it.
+dev-ssd1306 = ["rsemu-dev-display/dev-ssd1306", "rsemu-bus/bus-i2c", "rsemu-bus/bus-spi"]
+
+# `dev-display`'s `dev-ssd16xx`, forwarded: the code here names it.
+dev-ssd16xx = ["rsemu-dev-display/dev-ssd16xx", "rsemu-bus/bus-spi"]
+
+# `dev-display`'s `dev-st77xx`, forwarded: the code here names it.
+dev-st77xx = ["rsemu-dev-display/dev-st77xx", "rsemu-bus/bus-i8080", "rsemu-bus/bus-spi"]
+
+# `dev-display`'s `dev-uc81xx`, forwarded: the code here names it.
+dev-uc81xx = ["rsemu-dev-display/dev-uc81xx", "rsemu-bus/bus-spi"]
+
+# The RP2350A board (machines/rp2350a.machine plus the classes it names): a
+# Raspberry Pi RP2350A as a Pico 2 carries it -- two Cortex-M33 cores with
+# FPv5-SP-D16, 520 KiB of SRAM, a 12 MHz crystal and 4 MiB of QSPI flash. It
+# boots Raspberry Pi's own mask ROM (a BSD-3-Clause image the `bootrom` slot
+# takes; it is not in this repository), which finds the `firmware` image in
+# flash. docs/platforms/rp2350.md has the account. Adds no dependencies.
+machine-rp2350a = ["cpu-arm-v7m", "cpu-arm-v8m", "rsemu-cpu-arm/cpu-arm-v7m-fp", "dev-rp2350", "dev-flash-spinor", "rsemu-dev-usb", "rsemu-dev-usb/dev-usb-cdc-host", "rsemu-bus/bus-i2c", "rsemu-bus/bus-spi", "rsemu-bus/bus-usb", "rsemu-dev-platform/dev-arm", "rsemu-core/dev-fdt", "rsemu-core/dev-medium"]
+
+# The same RP2350A on its other pair of processors
+# (machines/rp2350a-riscv.machine): two Hazard3 RISC-V cores -- RV32IMAC with
+# Zba, Zbb, Zbs, Zbkb, Zcb and Zcmp, Raspberry Pi's four custom extensions,
+# the Xh3irq interrupt controller and the datasheet's instruction timings --
+# in place of the two Cortex-M33, around the same peripherals. It is the chip
+# as the boot ROM leaves it for an image built with
+# `PICO_PLATFORM=rp2350-riscv`, and it boots the same mask ROM image from its
+# RISC-V entry point. A separate board rather than a mode of `rp2350a`
+# because a machine has one set of runnables: both pairs at once would cost
+# the Arm board two idle processors it never uses. Adds no dependencies.
+machine-rp2350a-riscv = ["rsemu-cpu-riscv", "rsemu-cpu-riscv/cpu-riscv", "dev-rp2350", "dev-flash-spinor", "rsemu-dev-usb", "rsemu-dev-usb/dev-usb-cdc-host", "rsemu-bus/bus-i2c", "rsemu-bus/bus-spi", "rsemu-bus/bus-usb", "rsemu-dev-platform/dev-arm", "rsemu-core/dev-fdt", "rsemu-core/dev-medium"]
+
+# Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
+# every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
+std = ["rsemu-bus/std", "rsemu-core/std", "rsemu-cpu-arm/std", "rsemu-cpu-riscv?/std", "rsemu-dev-display/std", "rsemu-dev-platform/std", "rsemu-dev-storage?/std", "rsemu-dev-usb?/std"]
+
+# The optional dependency on `rsemu-cpu-riscv`, turned on by the features that need it.
+rsemu-cpu-riscv = ["dep:rsemu-cpu-riscv"]
+
+# The optional dependency on `rsemu-dev-storage`, turned on by the features that need it.
+rsemu-dev-storage = ["dep:rsemu-dev-storage"]
+
+# The optional dependency on `rsemu-dev-usb`, turned on by the features that need it.
+rsemu-dev-usb = ["dep:rsemu-dev-usb"]
+
+[lints.rust]
+# Scoped `#[allow(unsafe_code)]` only in the subsystems rsemu's CLAUDE.md lists.
+unsafe_code       = "deny"
+missing_docs      = "warn"
+unreachable_pub   = "warn"
+
+[lints.clippy]
+# Guest arithmetic wraps by definition, so the intent is spelled out at every
+# site rather than inherited from the build profile.
+arithmetic_side_effects = "allow"
+
+# See rsemu's Cargo.toml: full DWARF makes the test binaries enormous.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

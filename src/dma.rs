@@ -267,7 +267,7 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
+use ::core::fmt;
 
 use crate::core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
@@ -847,7 +847,7 @@ impl DreqSecurity {
     #[must_use]
     pub fn open() -> DreqSecurity {
         DreqSecurity {
-            below: core::array::from_fn(|_| AtomicU64::new(0)),
+            below: ::core::array::from_fn(|_| AtomicU64::new(0)),
         }
     }
 
@@ -916,7 +916,7 @@ impl Shared {
     fn new(tied: u64) -> Shared {
         Shared {
             state: Mutex::with_rank(LockRank::DEVICE, State::RESET),
-            dreq: core::array::from_fn(|_| AtomicBool::new(false)),
+            dreq: ::core::array::from_fn(|_| AtomicBool::new(false)),
             tied,
             irqs: Mutex::with_rank(LockRank::WIRE, [const { None }; IRQS]),
             bus: Mutex::with_rank(LockRank::LEAF, None),
@@ -1245,7 +1245,7 @@ impl Shared {
     fn refresh_irq(&self) {
         let ints: [u32; IRQS] = {
             let state = self.state.lock();
-            core::array::from_fn(|k| state.ints(k))
+            ::core::array::from_fn(|k| state.ints(k))
         };
         let irqs = self.irqs.lock().clone();
         for (irq, ints) in irqs.iter().zip(ints) {
@@ -1487,7 +1487,7 @@ impl RegBlock for Shared {
         self.reset.held()
     }
 
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         // No read here has a side effect; a debugger's just does not catch
         // the controller up first.
         if attrs.debug {

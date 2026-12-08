@@ -126,7 +126,7 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
+use ::core::fmt;
 
 use crate::core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind,
@@ -777,7 +777,7 @@ impl Registers {
         (state.peri_nonsec[cpu] & bit != 0) == (bank == NON_SECURE)
     }
 
-    fn read_reg(&self, offset: u64, attrs: MemAttrs, bank: usize) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs, bank: usize) -> ::core::result::Result<u32, BusError> {
         let cpu = self.cpu_of(attrs);
         let debug = attrs.debug;
         let ns = bank == NON_SECURE;
@@ -957,7 +957,7 @@ impl Registers {
     /// Which bank an access reaches. The mirror is Secure code's way to the
     /// Non-secure bank; "Attempting to access this address range from
     /// Non-secure code will generate a bus fault."
-    fn bank_for(&self, attrs: MemAttrs, mirror: bool) -> core::result::Result<usize, BusError> {
+    fn bank_for(&self, attrs: MemAttrs, mirror: bool) -> ::core::result::Result<usize, BusError> {
         match (mirror, self.non_secure(attrs)) {
             (true, true) => Err(BusError::BadAccess),
             (true, false) | (false, true) => Ok(NON_SECURE),

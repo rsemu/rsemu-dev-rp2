@@ -36,8 +36,8 @@
 //! a read returns zero and a write is dropped, without the block's register
 //! code being reached ([`resetin`](super::resetin)).
 
+use ::core::fmt;
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::error::BusError;
 use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult};
@@ -98,7 +98,7 @@ pub trait RegBlock: fmt::Debug + Send + Sync {
     /// # Errors
     ///
     /// A [`BusError`] if the block faults the access.
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError>;
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError>;
 
     /// Write `wdata` to the register at `offset` through alias `op`.
     ///

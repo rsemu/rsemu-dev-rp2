@@ -386,7 +386,7 @@ impl Registers {
 }
 
 impl RegBlock for Registers {
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         self.sync(attrs);
         let value = {
             let mut state = self.state.lock();

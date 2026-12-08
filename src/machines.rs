@@ -19,7 +19,7 @@ pub static RP2350A: CatalogEntry = CatalogEntry {
     name: "rp2350a",
     summary: "Raspberry Pi RP2350A (Pico 2): two Cortex-M33, 520 KiB SRAM, 4 MiB QSPI flash, boots the real mask ROM",
     media: &["bootrom", "firmware"],
-    source: include_str!("../../../machines/rp2350a.machine"),
+    source: include_str!("../machines/rp2350a.machine"),
 };
 
 /// The same RP2350A running on its two Hazard3 RISC-V cores: the chip with
@@ -32,7 +32,7 @@ pub static RP2350A_RISCV: CatalogEntry = CatalogEntry {
     name: "rp2350a-riscv",
     summary: "Raspberry Pi RP2350A (Pico 2) on its RISC-V cores: two Hazard3, 520 KiB SRAM, 4 MiB QSPI flash, boots the real mask ROM",
     media: &["bootrom", "firmware"],
-    source: include_str!("../../../machines/rp2350a-riscv.machine"),
+    source: include_str!("../machines/rp2350a-riscv.machine"),
 };
 
 /// Add this family's boards, chip templates and built-in images to `c`, and

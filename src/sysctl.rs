@@ -586,8 +586,8 @@ struct StripedSram {
     banks: [Masters; 4],
 }
 
-impl core::fmt::Debug for StripedSram {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl ::core::fmt::Debug for StripedSram {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("StripedSram")
             .field("offset", &self.offset)
             .field("banks", &self.banks)
@@ -1010,9 +1010,9 @@ impl Registers {
             .applied
             .get(AC_PORTS.len()..)
             .map(<[Masters]>::to_vec);
-        let sram: [Masters; 10] = core::array::from_fn(|bank| wanted[AC_PORTS.len() + bank]);
+        let sram: [Masters; 10] = ::core::array::from_fn(|bank| wanted[AC_PORTS.len() + bank]);
         if old.as_deref() != Some(&sram[..]) {
-            let overlays = core::mem::take(&mut self.filters.lock().overlays);
+            let overlays = ::core::mem::take(&mut self.filters.lock().overlays);
             let overlays = Registers::apply_sram(&mut topo, &sram, overlays);
             self.filters.lock().overlays = overlays;
         }
@@ -1205,7 +1205,7 @@ impl Strobed for Registers {
 }
 
 impl RegBlock for Registers {
-    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(self.kind.read(&self.words.lock(), offset))
     }
 

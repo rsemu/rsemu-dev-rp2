@@ -223,13 +223,13 @@
 //! `IRQFROMPAD`/`IRQTOPROC` pair, which the RP2350 register kept half of. No
 //! emulator source of any licence was consulted.
 
+use ::core::any::Any;
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::ToString;
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
-use core::any::Any;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, Export, ExportId, RealizeCtx, ResetKind, SinkPin};
 use crate::core::error::{BusError, Error, Result};
@@ -1280,7 +1280,7 @@ impl PinBank {
             let mut guard = self.inner.lock();
             let inner = &mut *guard;
             inner.state.update_latches(self.pins, &inner.ports);
-            let mut changed = core::mem::take(&mut inner.dirty) & self.pin_mask();
+            let mut changed = ::core::mem::take(&mut inner.dirty) & self.pin_mask();
             for n in 0..self.pins {
                 let bit = 1u64 << n;
                 let hand = (held & bit != 0).then_some(held_level & bit != 0);
@@ -1721,7 +1721,7 @@ impl PinBank {
             if to <= state.lazy_at {
                 return;
             }
-            let from = core::mem::replace(&mut state.lazy_at, to);
+            let from = ::core::mem::replace(&mut state.lazy_at, to);
             let (low, high) = (state.edge_low, state.edge_high);
             (from, lazy & !(low & high), low, high)
         };
@@ -2367,7 +2367,7 @@ impl PinBank {
 
 /// The IO block's register file.
 impl RegBlock for PinBank {
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         if !attrs.debug {
             self.lazy.sync(self.tick.load(Ordering::Relaxed));
         }
@@ -2396,7 +2396,7 @@ impl RegBlock for PinBank {
 }
 
 impl PinBank {
-    fn read_register(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_register(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         let (decoded, groups, words) = (
             self.shape.decoded,
             self.shape.groups,

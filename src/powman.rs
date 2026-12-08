@@ -229,7 +229,7 @@ use alloc::string::String;
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
+use ::core::fmt;
 
 use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind, SinkPin};
 use crate::core::error::{BusError, Error, Result};
@@ -978,7 +978,7 @@ impl Registers {
                 state.current = 0;
                 state.req = 0;
             }
-            let lost = core::mem::take(&mut state.lost);
+            let lost = ::core::mem::take(&mut state.lost);
             self.republish(&state);
             (rang, down, up, lost, ignored)
         };
@@ -1166,7 +1166,7 @@ impl Registers {
 }
 
 impl RegBlock for Registers {
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         // No read has a side effect, so a debug read only skips the catch-up.
         self.sync(attrs);
         let at = self.reader(attrs);

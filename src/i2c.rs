@@ -342,8 +342,8 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
-use core::ops::Deref;
+use ::core::fmt;
+use ::core::ops::Deref;
 
 use crate::bus::i2c::{I2cBus, buses};
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
@@ -608,7 +608,7 @@ impl RegBlock for Shared {
         self.reset.held()
     }
 
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(self.engine.reg_read(offset, attrs))
     }
 

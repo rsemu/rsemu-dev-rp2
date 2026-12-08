@@ -5,7 +5,7 @@ use crate::core::sync::{LockRank, Mutex};
 struct One(Mutex<u32>);
 
 impl RegBlock for One {
-    fn read_reg(&self, _: u64, _: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, _: u64, _: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(*self.0.lock())
     }
     fn write_reg(&self, _: u64, wdata: u32, op: AliasOp, _: MemAttrs) -> MemResult {

@@ -146,7 +146,7 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
+use ::core::fmt;
 
 use crate::bus::usb::{
     Completion, DataPid, DeviceAddress, SetupPacket, Speed, Status, UsbBus, UsbDevice, buses,
@@ -1307,7 +1307,7 @@ impl RegBlock for Registers {
         self.reset.held()
     }
 
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         self.sync(attrs);
         let value = self.read_register(offset, self.tick.load(Ordering::Relaxed), attrs);
         if offset == SOF_RD && !attrs.debug {

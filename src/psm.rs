@@ -249,7 +249,7 @@ impl Strobed for Registers {
 }
 
 impl RegBlock for Registers {
-    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         let state = *self.state.lock();
         Ok(match offset {
             FRCE_ON => state.frce_on,

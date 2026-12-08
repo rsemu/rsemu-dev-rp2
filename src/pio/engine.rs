@@ -696,7 +696,7 @@ impl Sm {
                     }
                 } else {
                     let data = if count == 32 {
-                        core::mem::take(&mut self.osr)
+                        ::core::mem::take(&mut self.osr)
                     } else if self.shiftctrl & SHIFT_OUT_RIGHT != 0 {
                         let data = self.osr & ((1 << count) - 1);
                         self.osr >>= count;
@@ -1870,7 +1870,7 @@ impl Core {
                 0
             }
         });
-        let (seen, levels) = core::mem::take(&mut self.exec_view);
+        let (seen, levels) = ::core::mem::take(&mut self.exec_view);
         let mut pins = (self.pins_of(b) & !seen) | levels;
         if self.ns[b] {
             pins &= self.ns_pins;

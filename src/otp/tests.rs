@@ -27,7 +27,7 @@
         }
     }
 
-    fn data(dev: &Otp, offset: u64) -> core::result::Result<u32, BusError> {
+    fn data(dev: &Otp, offset: u64) -> ::core::result::Result<u32, BusError> {
         let mut word = [0u8; 4];
         ops(dev, 0)
             .read(offset, &mut word, MemAttrs::DEFAULT)?;

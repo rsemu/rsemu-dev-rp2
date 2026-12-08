@@ -31,10 +31,10 @@
 //! own held**: the listener is `rp.clocks`, which takes its state lock to
 //! recompute the tree.
 
+use ::core::fmt;
 use alloc::format;
 use alloc::string::ToString;
 use alloc::sync::{Arc, Weak};
-use core::fmt;
 
 use crate::core::clock::Rational;
 use crate::core::error::{Error, Result};

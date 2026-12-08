@@ -94,7 +94,7 @@ impl Resettable for Registers {
 }
 
 impl RegBlock for Registers {
-    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(match offset {
             CHIP_ID => self.chip_id,
             PACKAGE_SEL => self.package_sel,

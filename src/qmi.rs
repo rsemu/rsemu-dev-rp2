@@ -239,7 +239,7 @@ use alloc::string::ToString;
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
+use ::core::fmt;
 
 use crate::bus::spi::{ChipSelect, Lines, MemoryArray, SpiBus, buses};
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
@@ -464,7 +464,7 @@ impl WindowOps {
         };
         let changed = {
             let mut xip = self.shared.xip.write();
-            core::mem::replace(&mut xip.pinned_panes, panes) != panes
+            ::core::mem::replace(&mut xip.pinned_panes, panes) != panes
         };
         if changed {
             // A line pinned over the flash: that pane of the cached window
@@ -521,7 +521,7 @@ const NO_LAYOUT: Layout = [[None; 4]; 3];
 impl Xip {
     fn reset(&mut self) {
         self.m = [M_RESET; 2];
-        self.atrans = core::array::from_fn(atrans_reset);
+        self.atrans = ::core::array::from_fn(atrans_reset);
         self.ctrl = CTRL_RESET;
         self.direct = false;
         self.counting = false;
@@ -607,7 +607,7 @@ impl Xip {
 
     /// Where a window offset lands: the chip select and the address the part
     /// would be sent.
-    fn resolve(&self, window: Window, offset: u64) -> core::result::Result<(usize, u64), BusError> {
+    fn resolve(&self, window: Window, offset: u64) -> ::core::result::Result<(usize, u64), BusError> {
         let blocked = match window {
             Window::Uncached => self.ctrl & CTRL_NO_UNCACHED_SEC != 0,
             Window::Untranslated => self.ctrl & CTRL_NO_UNTRANSLATED_SEC != 0,
@@ -1120,7 +1120,7 @@ fn same_store(a: Option<&Arc<RamStore>>, b: Option<&Arc<RamStore>>) -> bool {
 struct QmiRegs(Arc<Shared>);
 
 impl RegBlock for QmiRegs {
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(match offset {
             DIRECT_CSR => self.0.direct.lock().status(),
             DIRECT_RX => self.0.pop_rx(attrs.debug),
@@ -1147,7 +1147,7 @@ impl RegBlock for QmiRegs {
                 };
                 let changed = {
                     let mut xip = self.0.xip.write();
-                    core::mem::replace(&mut xip.direct, enabled) != enabled
+                    ::core::mem::replace(&mut xip.direct, enabled) != enabled
                 };
                 if changed {
                     // Before the frame goes out: nothing of the windows may
@@ -1199,7 +1199,7 @@ impl CtrlRegs {
 }
 
 impl RegBlock for CtrlRegs {
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         if matches!(offset, CTR_ACC | CTR_HIT) {
             self.start_counting(attrs);
         }
@@ -1476,7 +1476,7 @@ impl Qmi {
             BLOCK_BYTES,
             Arc::new(Aux(Arc::clone(&shared))),
         ));
-        let windows = core::array::from_fn(|i| {
+        let windows = ::core::array::from_fn(|i| {
             let (name, window) = WINDOWS[i];
             Arc::new(Region::io(
                 name,
@@ -1891,7 +1891,7 @@ mod tests {
         }
     }
 
-    fn xip(qmi: &Qmi, which: usize, offset: u64) -> core::result::Result<u32, BusError> {
+    fn xip(qmi: &Qmi, which: usize, offset: u64) -> ::core::result::Result<u32, BusError> {
         let mut word = [0u8; 4];
         window(qmi, which).read(offset, &mut word, MemAttrs::DEFAULT)?;
         Ok(u32::from_le_bytes(word))
@@ -2587,7 +2587,7 @@ machine "rp2350-xip-mapped" {
                 .expect("it runs");
         }
 
-        fn get(&self, addr: u64) -> core::result::Result<u32, BusError> {
+        fn get(&self, addr: u64) -> ::core::result::Result<u32, BusError> {
             use crate::core::value::Width;
             self.space
                 .read(addr, Width::U32, MemAttrs::DEFAULT)

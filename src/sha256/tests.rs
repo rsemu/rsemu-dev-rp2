@@ -40,7 +40,7 @@
     }
 
     fn sums(dev: &Sha256) -> [u32; 8] {
-        core::array::from_fn(|i| read(dev, SUM0 + 4 * i as u64))
+        ::core::array::from_fn(|i| read(dev, SUM0 + 4 * i as u64))
     }
 
     /// What `pico_sha256_finish` appends: 0x80, zeros, the bit length

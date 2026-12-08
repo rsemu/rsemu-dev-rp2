@@ -70,6 +70,48 @@
 //! why the feature brings `bus-spi` and `bus-i2c`; [`usb`] is a device on
 //! [`crate::bus::usb`], or its host, which is why it brings `bus-usb`.
 
+#![cfg(feature = "dev-rp2350")]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use rsemu_bus as bus;
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[allow(unused_imports)]
+pub(crate) mod cpu {
+    pub(crate) use rsemu_cpu_arm as arm;
+    #[cfg(feature = "rsemu-cpu-riscv")]
+    pub(crate) use rsemu_cpu_riscv as riscv;
+}
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use crate as rp2;
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+    pub(crate) use rsemu_dev_display as display;
+    pub(crate) use rsemu_dev_display::*;
+    pub(crate) use rsemu_dev_platform as platform;
+    pub(crate) use rsemu_dev_platform::*;
+    #[cfg(feature = "rsemu-dev-storage")]
+    pub(crate) use rsemu_dev_storage as storage;
+    #[cfg(feature = "rsemu-dev-storage")]
+    pub(crate) use rsemu_dev_storage::*;
+    #[cfg(feature = "rsemu-dev-usb")]
+    pub(crate) use rsemu_dev_usb as usb;
+}
+
 pub mod alias;
 pub mod clksrc;
 pub mod pins;

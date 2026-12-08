@@ -398,7 +398,7 @@
     fn a_character_reaches_the_port_only_through_a_muxed_tx_pin() {
         let (uart, port, io) = on_pins(0);
         let bank = io.bank();
-        let at = core::cell::Cell::new(0u64);
+        let at = ::core::cell::Cell::new(0u64);
         let sent = |byte: u8| {
             poke(&uart, UARTDR, u32::from(byte));
             // Shifted out either way, in its frame time.

@@ -29,7 +29,7 @@
         }
 
         fn take(&self) -> Vec<Event> {
-            core::mem::take(&mut *self.log.lock())
+            ::core::mem::take(&mut *self.log.lock())
         }
     }
 
@@ -42,7 +42,7 @@
         }
         fn transfer(&self, mosi: u32) -> u32 {
             self.log.lock().push(Event::Word(mosi));
-            core::mem::replace(&mut *self.last.lock(), !mosi & 0xff)
+            ::core::mem::replace(&mut *self.last.lock(), !mosi & 0xff)
         }
     }
 

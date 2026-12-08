@@ -239,8 +239,8 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::any::Any;
-use core::fmt;
+use ::core::any::Any;
+use ::core::fmt;
 
 use crate::core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
@@ -565,7 +565,7 @@ impl Group {
             };
             let (bank, port, wires) = {
                 let io = self.io.lock();
-                let wires: [Option<WireSource>; LINES] = core::array::from_fn(|i| {
+                let wires: [Option<WireSource>; LINES] = ::core::array::from_fn(|i| {
                     if (lines >> i) & 1 != 0 {
                         io.lines[b][i].clone()
                     } else {
@@ -716,7 +716,7 @@ impl Group {
             return false;
         }
         // One leaf lock at a time, and none across a call into the bank.
-        let lines = from.map(|from| core::mem::take(&mut from.io.lock().lines[b]));
+        let lines = from.map(|from| ::core::mem::take(&mut from.io.lock().lines[b]));
         let bank = self.io.lock().bank.clone();
         let claimed = bank.map(|bank| bank.function(FUNCSEL_PIO0 + b as u32));
         let port = {
@@ -922,7 +922,7 @@ impl RegBlock for Window {
         self.reset.held()
     }
 
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(self.group().read(self.index, offset, attrs))
     }
 

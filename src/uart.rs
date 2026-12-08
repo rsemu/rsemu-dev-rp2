@@ -285,7 +285,7 @@ use alloc::string::String;
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
+use ::core::fmt;
 
 use crate::core::device::{
     Device, DeviceClass, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
@@ -936,7 +936,7 @@ impl fmt::Debug for Interposer {
 }
 
 impl Interposer {
-    fn read_word(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_word(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         let mut word = [0u8; 4];
         self.pl011.read(offset, &mut word, attrs)?;
         Ok(u32::from_le_bytes(word))
@@ -1511,7 +1511,7 @@ impl Interposer {
                 if !low {
                     line.rx_low_since = None;
                     line.broke = false;
-                    if core::mem::take(&mut line.rx_zeros) {
+                    if ::core::mem::take(&mut line.rx_zeros) {
                         // Low for a frame's samples and not for a frame:
                         // a zero whose stop bit was missing.
                         zero = Some(line.cfg);
@@ -1846,7 +1846,7 @@ impl PinClient for Interposer {
 }
 
 impl RegBlock for Interposer {
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         if offset == UARTPERIPHID2 {
             return Ok(PERIPHID2_R1P5);
         }

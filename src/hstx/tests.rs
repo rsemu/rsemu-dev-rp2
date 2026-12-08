@@ -78,7 +78,7 @@ impl Tape {
     }
 
     fn take(&self) -> Vec<Run> {
-        core::mem::take(&mut *self.runs.lock())
+        ::core::mem::take(&mut *self.runs.lock())
     }
 
     /// The stream as one word per load.

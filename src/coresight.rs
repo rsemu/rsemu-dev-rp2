@@ -65,7 +65,7 @@ struct Trace {
 }
 
 impl RegBlock for Trace {
-    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(match offset {
             CTRL_STATUS => self.flush.load(Ordering::Relaxed),
             _ => 0,

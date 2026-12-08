@@ -209,7 +209,7 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
+use ::core::fmt;
 
 use crate::bus::spi::{ChipSelect, MAX_CHIP_SELECTS, SpiBus, buses};
 use crate::core::device::{
@@ -1251,7 +1251,7 @@ impl RegBlock for Shared {
         self.reset.held()
     }
 
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         if attrs.debug {
             // Answered from where the device stands; a debug read changes
             // nothing.

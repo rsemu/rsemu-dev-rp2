@@ -322,7 +322,7 @@ pub fn brp_encode(target: u32, current: u32) -> u32 {
 ///
 /// The uncorrected data bits, if the row has an error the code cannot
 /// correct.
-pub fn ecc_decode(row: u32) -> core::result::Result<u16, u16> {
+pub fn ecc_decode(row: u32) -> ::core::result::Result<u16, u16> {
     let mut row = row & ROW_MASK;
     if row >> 22 == 3 {
         row ^= 0x003f_ffff;
@@ -673,7 +673,7 @@ impl State {
         guarded: bool,
         secure: bool,
         debug: bool,
-    ) -> core::result::Result<u32, ()> {
+    ) -> ::core::result::Result<u32, ()> {
         if !debug && !self.may_read(row, secure) {
             self.intr |= if secure {
                 INT_RD_SEC_FAIL
@@ -815,7 +815,7 @@ impl Shared {
 }
 
 impl RegBlock for Shared {
-    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         let mut state = self.state.lock();
         Ok(match offset {
             0..SW_LOCK_END => u32::from(state.sw_lock[(offset / 4) as usize]),
@@ -926,7 +926,7 @@ struct Data {
 }
 
 impl Data {
-    fn word(&self, offset: u64, attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn word(&self, offset: u64, attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         let raw = offset & 0x4000 != 0;
         let guarded = offset & 0x8000 != 0;
         let within = offset & (ALIAS_BYTES - 1);
@@ -1121,7 +1121,7 @@ impl Otp {
             BLOCK_BYTES,
             Arc::new(Aliased(Arc::clone(&shared))),
         ));
-        let data = core::array::from_fn(|i| {
+        let data = ::core::array::from_fn(|i| {
             let (len, base) = match i {
                 0 => (4 * ALIAS_BYTES, 0),
                 // ecc 0x0000, raw 0x4000, ecc-guarded 0x8000, raw-guarded 0xc000.

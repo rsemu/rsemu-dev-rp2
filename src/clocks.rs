@@ -1070,7 +1070,7 @@ impl SourceListener for Registers {
 }
 
 impl RegBlock for Registers {
-    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         let state = *self.state.lock();
         if offset < GENERATORS_END {
             let index = (offset / 12) as usize;

@@ -102,7 +102,7 @@ const PRIM_MASK: u32 = 0x0007_7000;
 const INT_MASK: u32 = 1;
 
 /// The feedback divisors the datasheet allows (§8.6.5, `CS`).
-const FBDIV_RANGE: core::ops::RangeInclusive<u32> = 16..=320;
+const FBDIV_RANGE: ::core::ops::RangeInclusive<u32> = 16..=320;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct State {
@@ -193,7 +193,7 @@ impl RegBlock for Registers {
         self.reset.held()
     }
 
-    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, offset: u64, _attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         let state = *self.state.lock();
         Ok(match offset {
             CS => state.cs | if state.locked() { CS_LOCK } else { 0 },

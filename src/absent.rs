@@ -37,7 +37,7 @@ const STATE_VERSION: u32 = 1;
 struct Registers;
 
 impl RegBlock for Registers {
-    fn read_reg(&self, _offset: u64, _attrs: MemAttrs) -> core::result::Result<u32, BusError> {
+    fn read_reg(&self, _offset: u64, _attrs: MemAttrs) -> ::core::result::Result<u32, BusError> {
         Ok(0)
     }
 
