@@ -1,5 +1,10 @@
 # rsemu-dev-rp2
 
+[![CI](https://github.com/rsemu/rsemu-dev-rp2/actions/workflows/ci.yml/badge.svg)](https://github.com/rsemu/rsemu-dev-rp2/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rsemu-dev-rp2.svg)](https://crates.io/crates/rsemu-dev-rp2)
+[![docs.rs](https://img.shields.io/docsrs/rsemu-dev-rp2)](https://docs.rs/rsemu-dev-rp2)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Raspberry Pi RP2350 peripherals and boards for the rsemu emulator.
 
 Part of [rsemu](https://github.com/rsemu/rsemu), a multiplatform emulator in
