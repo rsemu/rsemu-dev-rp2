@@ -51,6 +51,19 @@ rsemu-dev-usb = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-secure = { version = "0.2", default-features = false, features = ["std", "dev-at24c"] }
 rsemu-dev-usb = { version = "0.2", default-features = false, features = ["std", "dev-usb-hid"] }
 
+[[bench]]
+# What ten seconds of an `rp2350a` cost the host under each shape of pico-sdk
+# firmware -- both cores asleep, sleeps beside a repeating timer, a 10 kHz
+# interrupt, a busy wait on the timer, one core computing flat out -- with
+# idle skipping (`core::idle`) off and on, and a check that the two runs end
+# in the same console output and state hash. Runs only when
+# `RSEMU_RP2350_DIR` names the fetched corpus (the boot ROM and the built
+# fixtures are not in the repository). `harness = false`: it is a program
+# that prints its own table rather than a set of tests.
+name              = "rp2350_realtime"
+harness           = false
+required-features = ["machine-rp2350a"]
+
 [features]
 # `std` is a default feature, as in rsemu: `--no-default-features` is the
 # `no_std` build. A dependent names exactly the components it wants; every
