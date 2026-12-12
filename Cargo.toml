@@ -44,6 +44,13 @@ rsemu-dev-storage = { version = "0.2", default-features = false, optional = true
 rsemu-dev-display = { version = "0.2", default-features = false }
 rsemu-dev-usb = { version = "0.2", default-features = false, optional = true }
 
+# What the integration tests add on top of the crate's own dependencies: the
+# AT24C EEPROM the I2C tests hang on a bus, and the USB HID mouse the
+# host-mode test plugs into the controller.
+[dev-dependencies]
+rsemu-dev-secure = { version = "0.2", default-features = false, features = ["std", "dev-at24c"] }
+rsemu-dev-usb = { version = "0.2", default-features = false, features = ["std", "dev-usb-hid"] }
+
 [features]
 # `std` is a default feature, as in rsemu: `--no-default-features` is the
 # `no_std` build. A dependent names exactly the components it wants; every
