@@ -23,8 +23,11 @@
 //! # The memories are on an SPI bus
 //!
 //! The QMI is a master on a named [`rsemu_bus::spi`] bus; the
-//! flash ([`flash.spinor`](rsemu_dev_storage::flash::spinor)) sits on chip select 0
-//! and a board may put a [`psram.qspi`](rsemu_dev_storage::psram) on chip select 1.
+//! flash ([`flash.spinor`]) sits on chip select 0
+//! and a board may put a [`psram.qspi`] on chip select 1.
+//!
+//! [`flash.spinor`]: https://docs.rs/rsemu-dev-storage/latest/rsemu_dev_storage/flash/spinor/
+//! [`psram.qspi`]: https://docs.rs/rsemu-dev-storage/latest/rsemu_dev_storage/psram/
 //!
 //! **Direct mode really drives the bus.** Each `DIRECT_TX` entry is clocked
 //! to whichever chip select `DIRECT_CSR` asserts, at the entry's width, and
