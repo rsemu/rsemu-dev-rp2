@@ -9,7 +9,7 @@
 //! | | |
 //! | --- | --- |
 //! | its **rate** changes (`CYCLES`) | `rp.ticks` re-rates the consumer's clock domain through [`ClockControl`](crate::core::clock::ClockControl) |
-//! | it **stops** (`ENABLE` = 0) | re-rating does not gate (`docs/techniques/clock-control.md`) and no device can reach `ClockForest::set_gated`, so the generator drives a wire and the consumer counts only while it is high |
+//! | it **stops** (`ENABLE` = 0) | a [rate change](https://github.com/rsemu/rsemu-core/blob/master/docs/techniques/clock-control.md) leaves the gate unchanged. The generator drives a wire and the consumer counts only while it is high |
 //!
 //! This module is the consumer's end of that wire: an `enable` input pin and
 //! the level behind it.

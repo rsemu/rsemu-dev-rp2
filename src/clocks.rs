@@ -21,7 +21,7 @@
 //! This block computes the exact rate of every generator from its mux and
 //! divider and from what the oscillators and PLLs are producing, and **asks
 //! the scheduler to run the machine's clock domains at those rates**
-//! (`docs/techniques/clock-control.md`). A machine file hands it two sets of
+//! ([clock control](https://github.com/rsemu/rsemu-core/blob/master/docs/techniques/clock-control.md)). A machine file hands it two sets of
 //! names:
 //!
 //! * **the producers** — `xosc`, `rosc`, `pll-sys`, `pll-usb` — objects of

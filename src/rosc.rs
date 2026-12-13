@@ -17,7 +17,7 @@
 //! A ring oscillator has no frequency worth the name: the datasheet gives
 //! "a nominal 11 MHz" at boot inside a guaranteed 4.6–19.6 MHz. The clock
 //! model wants every rate to be an exact ratio of the board's one declared
-//! crystal (`docs/techniques/clock-control.md`, "It does not reparent"), so
+//! crystal ([clock control](https://github.com/rsemu/rsemu-core/blob/master/docs/techniques/clock-control.md), "It does not reparent"), so
 //! this block runs at exactly its nominal figure:
 //!
 //! * the **ring** is the `hz` property, 88 MHz by default — the 11 MHz of

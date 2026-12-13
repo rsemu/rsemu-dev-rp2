@@ -63,7 +63,7 @@ machine "rp2350a" {
   param dvi = false
 
   # The one crystal. Every other source — the ring oscillator, both PLLs —
-  # is an exact ratio of it (docs/techniques/clock-control.md, "It does not
+  # is an exact ratio of it (rsemu-core/docs/techniques/clock-control.md, "It does not
   # reparent"); the ROSC's independence of the crystal is not modelled.
   osc xtal = 12000000 Hz
 
