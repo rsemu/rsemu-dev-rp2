@@ -38,15 +38,15 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Result};
-use crate::core::props::Props;
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU32, Ordering};
-use crate::dev::rp2::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
-use crate::machine::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::device::{Device, DeviceClass, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::props::Props;
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU32, Ordering};
+use crate::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::ClassSchema;
 
 const CLASS_NAME: &str = "rp.coresight";
 const STATE_VERSION: u32 = 1;
@@ -113,7 +113,7 @@ impl Coresight {
     ///
     /// # Errors
     ///
-    /// [`Error::Property`](crate::core::error::Error::Property) if a property
+    /// [`Error::Property`](rsemu_core::error::Error::Property) if a property
     /// was given: this class takes none.
     pub fn new(props: &Props) -> Result<Coresight> {
         props.reader().finish()?;
@@ -185,7 +185,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -194,7 +194,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Coresight::new(props)?)))
 }
 

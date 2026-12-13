@@ -242,21 +242,21 @@ use alloc::vec::Vec;
 use ::core::any::Any;
 use ::core::fmt;
 
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{Level, WireId, WireSource};
-use crate::dev::rp2::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::dev::rp2::pins::{PIN_BANK, PinBank, PinClient, PinFunction};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema, port_index};
-use crate::machine::{BindCtx, Instance};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Level, WireId, WireSource};
+use crate::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
+use crate::resetin::{self, ResetInput, Resettable};
+use crate::pins::{PIN_BANK, PinBank, PinClient, PinFunction};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema, port_index};
+use rsemu_core::machine::{BindCtx, Instance};
 
 use engine::{
     BLOCKS, Block, Core, LINE_IRQ, LINE_RX_DREQ, LINE_TX_DREQ, NEVER, Outputs, RXF0_PUTGET0,
@@ -595,7 +595,7 @@ impl Group {
     ///
     /// The link's catch-up does that by itself for a processor that has its
     /// crystal to itself. On a crystal two processors share it stops where
-    /// the round began (`core::sched`, "Not on a shared crystal"), and the
+    /// the round began (`rsemu_core::sched`, "Not on a shared crystal"), and the
     /// scheduler's advice to a device there is to keep its tick and fold the
     /// writer's position into its arithmetic. A PIO block has no arithmetic
     /// to fold it into: what a state machine does between two FIFO writes a
@@ -1246,7 +1246,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1255,7 +1255,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Pio::new(props)?)))
 }
 

@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::space::MemOps;
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_core::space::MemOps;
+    use crate::tickin::probe::watch;
 
     const SET: u64 = 0x2000;
     const CLR: u64 = 0x3000;
@@ -170,7 +170,7 @@
 
         let restored = Adc::default();
         let (_w, dreq) = watch(&restored, DREQ_PIN);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::power_on(&saved.regs.config));
@@ -204,7 +204,7 @@
 
     #[test]
     fn the_class_is_registrable_and_agrees_with_its_schema() {
-        let mut reg = crate::core::Registry::new();
+        let mut reg = rsemu_core::Registry::new();
         register(&mut reg).unwrap();
         assert!(register(&mut reg).is_err());
         let dev = reg.create(CLASS_NAME, &Props::new()).unwrap();
@@ -220,7 +220,7 @@
 
     #[test]
     fn the_resets_line_restores_the_registers_and_spares_the_levels() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let dev = Adc::new(&Props::new().with("channel0-mv", 1650u64)).unwrap();
         let (_w, irq) = watch(&dev, IRQ_PIN);

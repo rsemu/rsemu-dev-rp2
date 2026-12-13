@@ -82,16 +82,16 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::Result;
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::RequesterId;
-use crate::core::sync::{LockRank, Mutex};
-use crate::dev::rp2::alias::AliasOp;
-use crate::dev::rp2::rcp::{Encoding, Form};
-use crate::dev::rp2::sio::{GpioPort, SIO_GPIO};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::Result;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::RequesterId;
+use rsemu_core::sync::{LockRank, Mutex};
+use crate::alias::AliasOp;
+use crate::rcp::{Encoding, Form};
+use crate::sio::{GpioPort, SIO_GPIO};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
 
 const CLASS_NAME: &str = "rp.gpioc";
 const STATE_VERSION: u32 = 1;
@@ -294,10 +294,10 @@ impl Shared {
 
 #[cfg(feature = "cpu-arm-v7m")]
 mod port {
-    //! The cores' side: `cpu::arm::v7m::coproc`.
+    //! The cores' side: `rsemu_cpu_arm::v7m::coproc`.
 
     use super::{Encoding, Form, Shared};
-    use crate::cpu::arm::v7m::coproc::{Coprocessor, CpAccess, CpKind, CpResult};
+    use rsemu_cpu_arm::v7m::coproc::{Coprocessor, CpAccess, CpKind, CpResult};
 
     impl Coprocessor for Shared {
         fn execute(&self, access: &CpAccess) -> CpResult {
@@ -383,11 +383,11 @@ impl Device for Gpioc {
     fn reset(&self, _kind: ResetKind) {}
 
     #[cfg(feature = "cpu-arm-v7m")]
-    fn export(&self, which: crate::core::device::ExportId) -> Option<crate::core::device::Export> {
-        use crate::cpu::arm::v7m::coproc::{COPROCESSOR, Coprocessor, CoprocessorPort};
+    fn export(&self, which: rsemu_core::device::ExportId) -> Option<rsemu_core::device::Export> {
+        use rsemu_cpu_arm::v7m::coproc::{COPROCESSOR, Coprocessor, CoprocessorPort};
         (which == COPROCESSOR).then(|| {
             let port = Arc::clone(&self.shared) as Arc<dyn Coprocessor>;
-            crate::core::device::Export::Opaque(Arc::new(CoprocessorPort(port)))
+            rsemu_core::device::Export::Opaque(Arc::new(CoprocessorPort(port)))
         })
     }
 }
@@ -427,7 +427,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -436,7 +436,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Gpioc::new(props)?)))
 }
 

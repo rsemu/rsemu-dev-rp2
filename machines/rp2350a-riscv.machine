@@ -125,7 +125,7 @@ machine "rp2350a-riscv" {
   # in one step instead of a cycle at a time. It is exact, and it is what a
   # board with a core parked in the ROM costs nothing for.
   #
-  # `interleave` couples the two cores (`core::sched::TickCursor::couple`),
+  # `interleave` couples the two cores (`rsemu_core::sched::TickCursor::couple`),
   # as on the Arm board and for its reasons: what one core does to the other
   # — an unblock signal through the crossed wires below, the SIO's FIFO and
   # doorbell interrupts, the soft interrupt — reaches a sleeping core on the

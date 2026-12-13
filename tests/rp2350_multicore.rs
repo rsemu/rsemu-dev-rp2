@@ -9,7 +9,7 @@
 //! a `SEV` after an unlock, the FIFO's interrupt — and on hardware each
 //! takes a microsecond or a few. The scheduler gives each core one turn a
 //! round, so before the cores were coupled (`interleave` on `cpu.arm.v7m`,
-//! `core::sched::TickCursor::couple`) each wake-up landed on a round
+//! `rsemu_core::sched::TickCursor::couple`) each wake-up landed on a round
 //! boundary: a FIFO round trip took 1.33 ms, a queue item 333 µs, a
 //! lockout 1.8 ms to start, and core 1's `sleep_us(700)` overran by up to
 //! 1300 µs. `tests/rp2350_crosscore.rs` is

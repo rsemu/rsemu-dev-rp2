@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::space::MemOps;
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_core::space::MemOps;
+    use crate::tickin::probe::watch;
 
     fn read(dev: &Resets, offset: u64) -> u32 {
         dev.regs.read_reg(offset, MemAttrs::DEFAULT).unwrap()
@@ -28,7 +28,7 @@
 
     #[test]
     fn the_watchdog_asserts_what_wdsel_names_and_a_restart_asserts_everything() {
-        use crate::dev::rp2::resetin::testkit::strobe;
+        use crate::resetin::testkit::strobe;
 
         let dev = Resets::default();
         let (_w1, pwm) = watch(&dev, "pwm");
@@ -69,7 +69,7 @@
             .write_reg(WDSEL, 0x0000_ffff, AliasOp::Write, MemAttrs::DEFAULT)
             .unwrap();
         let restored = Resets::default();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         // One lock at a time: both are DEVICE rank.
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
@@ -157,7 +157,7 @@
             .unwrap();
         let restored = Resets::default();
         let (_wire, line) = watch(&restored, "dma");
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         assert_eq!(read(&restored, RESET), 0);
         assert!(line.is_high(), "the machine redelivers the wires");
         // Which is an announce of each source.

@@ -77,17 +77,17 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::Props;
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::wire::WireId;
-use crate::dev::rp2::alias::{AliasOp, BLOCK_BYTES};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::machine::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::device::{Device, DeviceClass, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::Props;
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::wire::WireId;
+use crate::alias::{AliasOp, BLOCK_BYTES};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::ClassSchema;
 
 const CLASS_NAME: &str = "rp.sha256";
 /// 2: the chunk begins with whether the block is held in reset
@@ -502,7 +502,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -511,7 +511,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Sha256::new(props)?)))
 }
 

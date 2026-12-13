@@ -1,8 +1,8 @@
     use super::*;
-    use crate::core::device::Deferred;
-    use crate::core::hosts::HostObjects;
-    use crate::core::space::{MemOps, RequesterId};
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_core::device::Deferred;
+    use rsemu_core::hosts::HostObjects;
+    use rsemu_core::space::{MemOps, RequesterId};
+    use crate::tickin::probe::watch;
 
     const MAGIC: u32 = 0xb007_c0d3;
 
@@ -82,7 +82,7 @@
         assert_eq!(reset.rises(), 1);
     }
 
-    use crate::dev::rp2::resetin::testkit::strobe;
+    use crate::resetin::testkit::strobe;
 
     #[test]
     fn a_chip_level_reset_clears_what_a_core_reset_and_its_own_event_keep() {
@@ -250,7 +250,7 @@
 
         let (restored, machine) = realized();
         tickin::drive(&*restored.regs, false);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::POWER_ON);
@@ -265,7 +265,7 @@
 
         // And one taken between the event and the reset still knows why.
         let (third, _m3) = realized();
-        crate::dev::rp2::round_trip(&restored, &third);
+        crate::round_trip(&restored, &third);
         Device::reset(&third, ResetKind::Warm);
         assert_eq!(read(&third, REASON), REASON_TIMER);
         assert_eq!(read(&third, SCRATCH0 + 4 * 4), MAGIC);
@@ -273,7 +273,7 @@
 
     #[test]
     fn the_class_is_registrable_and_agrees_with_its_schema() {
-        let mut reg = crate::core::Registry::new();
+        let mut reg = rsemu_core::Registry::new();
         register(&mut reg).unwrap();
         let dev = reg.create(CLASS_NAME, &Props::new()).unwrap();
         assert!(dev.is_lazy());
@@ -283,8 +283,8 @@
             schema.port_named(RESET_PIN).map(|p| p.dir),
             Some(PortDir::Out)
         );
-        let ids = crate::core::wire::WireIdAllocator::new();
-        let wire = crate::core::wire::Wire::builder()
+        let ids = rsemu_core::wire::WireIdAllocator::new();
+        let wire = rsemu_core::wire::Wire::builder()
             .source(ids.alloc())
             .build_shared();
         assert!(dev.connect("irq", WireSource::new(wire, ids.alloc())).is_err());

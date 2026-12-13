@@ -1,5 +1,5 @@
     use super::*;
-    use crate::core::props::{Media, Value};
+    use rsemu_core::props::{Media, Value};
 
     const ECC: u64 = 0x0000;
     const RAW: u64 = 0x4000;
@@ -221,7 +221,7 @@
 
     /// An OTP whose `image` slot has a host medium installed under it.
     fn backed(medium: Arc<dyn Medium>) -> Result<Otp> {
-        use crate::core::hosts::HostObjects;
+        use rsemu_core::hosts::HostObjects;
 
         let hosts = Arc::new(HostObjects::new());
         medium::install(&hosts, "otp", medium).expect("nothing else claimed the slot");
@@ -235,7 +235,7 @@
 
     #[test]
     fn a_blank_file_becomes_a_factory_part_and_flush_writes_back_what_was_blown() {
-        use crate::core::space::RamStore;
+        use rsemu_core::space::RamStore;
 
         let store = Arc::new(RamStore::new(IMAGE_BYTES as u64));
         let medium: Arc<dyn Medium> = store.clone();
@@ -271,7 +271,7 @@
 
     #[test]
     fn a_file_that_is_not_the_whole_array_is_refused() {
-        use crate::core::space::RamStore;
+        use rsemu_core::space::RamStore;
 
         let e = backed(Arc::new(RamStore::new(4096)))
             .expect_err("a quarter of the rows")
@@ -283,8 +283,8 @@
     /// reporting Arm and raise `unselected`, which holds the harts.
     #[test]
     fn secure_boot_fuses_unselect_a_riscv_pair() {
-        use crate::core::sync::{AtomicU32, Ordering};
-        use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
+        use rsemu_core::sync::{AtomicU32, Ordering};
+        use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
         #[derive(Debug, Default)]
         struct Probe(AtomicU32);
@@ -420,8 +420,8 @@
 
     #[test]
     fn the_irq_follows_the_enabled_and_forced_sources() {
-        use crate::core::sync::{AtomicU32, Ordering};
-        use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
+        use rsemu_core::sync::{AtomicU32, Ordering};
+        use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
         #[derive(Debug, Default)]
         struct Probe(AtomicU32);
@@ -489,7 +489,7 @@
         set(&saved, DEBUGEN, 0x105);
         set(&saved, SBPI_WDATA0, 0x0403_0201);
         let restored = Otp::new(&Props::new()).unwrap();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         // One lock at a time: both are DEVICE rank.
         let before = saved.shared.state.lock().clone();
         assert_eq!(before, *restored.shared.state.lock());

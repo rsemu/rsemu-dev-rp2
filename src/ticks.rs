@@ -87,18 +87,18 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::clock::{ClockControl, DomainId};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::wire::{Level, WireSource};
-use crate::dev::rp2::resetin::{RESTART_PIN, Strobed, Strobes};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::machine::Instance;
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::clock::{ClockControl, DomainId};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::wire::{Level, WireSource};
+use crate::resetin::{RESTART_PIN, Strobed, Strobes};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
 
 const CLASS_NAME: &str = "rp.ticks";
 const STATE_VERSION: u32 = 1;
@@ -341,8 +341,8 @@ impl Device for Ticks {
     fn sink(
         &self,
         port: &str,
-        sources: &[crate::core::wire::WireId],
-    ) -> Option<crate::core::device::SinkPin> {
+        sources: &[rsemu_core::wire::WireId],
+    ) -> Option<rsemu_core::device::SinkPin> {
         let which = match port {
             RESTART_PIN => STROBE_RESTART,
             STOP_PIN => STROBE_STOP,
@@ -380,7 +380,7 @@ impl Device for Ticks {
 }
 
 impl Instance for Ticks {
-    fn bind(&self, ctx: &crate::machine::BindCtx<'_>) -> Result<()> {
+    fn bind(&self, ctx: &rsemu_core::machine::BindCtx<'_>) -> Result<()> {
         let mut resolved = Vec::with_capacity(self.regs.named.len());
         for (g, name) in &self.regs.named {
             let peer = ctx.peer(name)?;
@@ -451,7 +451,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -460,7 +460,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Ticks::new(props)?)))
 }
 
@@ -468,8 +468,8 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 #[must_use]
 pub fn schemas() -> Vec<ClassSchema> {
     let mut schema = ClassSchema::new(CLASS_NAME)
-        .port(RESTART_PIN, crate::machine::validate::PortDir::In)
-        .port(STOP_PIN, crate::machine::validate::PortDir::In).region("").region("regs");
+        .port(RESTART_PIN, rsemu_core::machine::validate::PortDir::In)
+        .port(STOP_PIN, rsemu_core::machine::validate::PortDir::In).region("").region("regs");
     for name in NAMES {
         schema = schema
             .prop(PropSchema::new(name, ValueKind::Str))

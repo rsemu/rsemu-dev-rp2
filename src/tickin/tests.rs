@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::sync::AtomicU32;
+use rsemu_core::sync::AtomicU32;
 
 #[derive(Debug, Default)]
 struct Toy {
@@ -26,7 +26,7 @@ fn an_unwired_input_runs_and_a_wired_one_follows_the_wire() {
     assert!(toy.input.running());
     assert!(sink(&toy, "clock", &[]).is_none());
 
-    let ids = crate::core::wire::WireIdAllocator::new();
+    let ids = rsemu_core::wire::WireIdAllocator::new();
     let id = ids.alloc();
     let pin = sink(&toy, ENABLE_PIN, &[id]).expect("enable");
     assert!(!toy.input.running(), "a drawn wire starts low");

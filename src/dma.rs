@@ -44,7 +44,7 @@
 //!
 //! ## Lazily advanced, and not a runnable
 //!
-//! The tree's other DMA controller (`dev::stm32::dma`) is a *runnable*: the
+//! The tree's other DMA controller (`rsemu_dev_stm32::dma`) is a *runnable*: the
 //! scheduler hands it a budget of ticks each round, beside the processor.
 //! This one is a **lazily advanced device** instead — the transfers of the
 //! cycles that have passed are made when it is caught up, which the
@@ -259,7 +259,7 @@
 //! Sources: the RP2350 datasheet §12.6; pico-sdk `hardware/regs/dma.h`,
 //! `hardware/regs/dreq.h` and `hardware_dma` (BSD-3-Clause). The plan /
 //! bus access / commit shape of a bus master is this tree's own
-//! `dev::stm32::dma`. No emulator source of any licence was consulted.
+//! `rsemu_dev_stm32::dma`. No emulator source of any licence was consulted.
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -269,21 +269,21 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{AddressSpace, MemAttrs, MemResult, Region, RegionRef, RequesterId};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::value::Width;
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::{self, ClassSchema, PortDir, PropSchema};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{AddressSpace, MemAttrs, MemResult, Region, RegionRef, RequesterId};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::{self, ClassSchema, PortDir, PropSchema};
 
 const CLASS_NAME: &str = "rp.dma";
 /// 2: the chunk begins with whether the block is held in reset
@@ -1849,7 +1849,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1858,7 +1858,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Dma::new(props)?)))
 }
 

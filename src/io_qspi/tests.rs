@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::device::{Device, ResetKind};
-    use crate::core::space::MemAttrs;
+    use rsemu_core::device::{Device, ResetKind};
+    use rsemu_core::space::MemAttrs;
 
     fn with(bootsel: bool) -> IoBank {
         new(&Props::new().with("bootsel", bootsel)).unwrap()

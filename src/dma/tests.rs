@@ -2,9 +2,9 @@
 
 use super::*;
 
-use crate::core::space::{MemOps, RamStore};
-use crate::core::wire::{Wire, WireIdAllocator};
-use crate::dev::rp2::tickin::probe::watch;
+use rsemu_core::space::{MemOps, RamStore};
+use rsemu_core::wire::{Wire, WireIdAllocator};
+use crate::tickin::probe::watch;
 
 const RAM: u64 = 0x2000_0000;
 const RAM_LEN: u64 = 0x1000;
@@ -346,7 +346,7 @@ fn the_sniffer_computes_the_well_known_check_values() {
 
 #[test]
 fn a_peripheral_request_paces_a_channel() {
-    let tied = Props::new().with("tied-high", vec![crate::core::props::Value::from(54u64)]);
+    let tied = Props::new().with("tied-high", vec![rsemu_core::props::Value::from(54u64)]);
     let rig = Rig::with(Dma::new(&tied).unwrap());
     rig.fill(RAM, &[1, 2, 3, 4, 5, 6, 7, 8]);
     // DREQ 28, as a wire would deliver it.
@@ -408,7 +408,7 @@ fn a_peripheral_request_paces_a_channel() {
     rig.start(1, ctrl(0, 54, 1) | INCR, RAM + 0x50, RAM, 8);
     rig.dma.pump(8);
     assert!(!rig.busy(1));
-    let bad = Props::new().with("tied-high", vec![crate::core::props::Value::from(59u64)]);
+    let bad = Props::new().with("tied-high", vec![rsemu_core::props::Value::from(59u64)]);
     assert!(Dma::new(&bad).is_err());
 }
 
@@ -434,7 +434,7 @@ fn pulse(line: &WireSource) {
 }
 
 #[derive(Debug, Default)]
-struct Woken(crate::core::sync::AtomicU32);
+struct Woken(rsemu_core::sync::AtomicU32);
 
 impl PulseWaker for Woken {
     fn demand_rose(&self) {
@@ -729,7 +729,7 @@ fn a_snapshot_mid_transfer_finishes_the_same_way() {
     let restored = Rig::new();
     restored.fill(RAM, &[5; 32]);
     let (_w, irq2) = watch(&restored.dma, "irq2");
-    crate::dev::rp2::round_trip(&saved.dma, &restored.dma);
+    crate::round_trip(&saved.dma, &restored.dma);
     let before = *saved.dma.shared.state.lock();
     assert_eq!(before, *restored.dma.shared.state.lock());
     assert_ne!(before, State::RESET);
@@ -775,7 +775,7 @@ fn the_fixed_and_storage_registers() {
 
 #[test]
 fn the_class_is_registrable_and_agrees_with_its_schema() {
-    let mut reg = crate::core::Registry::new();
+    let mut reg = rsemu_core::Registry::new();
     register(&mut reg).unwrap();
     assert!(register(&mut reg).is_err());
     let dev = reg.create(CLASS_NAME, &Props::new()).unwrap();
@@ -817,7 +817,7 @@ fn the_class_is_registrable_and_agrees_with_its_schema() {
 
 #[test]
 fn the_resets_line_stops_every_channel_and_restores_the_registers() {
-    use crate::dev::rp2::resetin::testkit as line;
+    use crate::resetin::testkit as line;
 
     let rig = Rig::new();
     let (_w, irq0) = watch(&rig.dma, "irq0");

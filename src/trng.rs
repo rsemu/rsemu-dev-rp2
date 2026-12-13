@@ -96,21 +96,21 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::entropy::EntropyMeter;
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{Level, WireId, WireSource};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::machine::Instance;
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::entropy::EntropyMeter;
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Level, WireId, WireSource};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
 
 const CLASS_NAME: &str = "rp.trng";
 /// 2: the chunk begins with whether the block is held in reset
@@ -662,7 +662,7 @@ impl Device for Trng {
     }
 
     fn quiet_between_events(&self) -> bool {
-        // `core::sched::Scheduler::sync_lazy_devices` may pass it by.
+        // `rsemu_core::sched::Scheduler::sync_lazy_devices` may pass it by.
         // A collection completes at its event, and only there is a random
         // draw made; between events the interrupt is re-driven unchanged.
         true
@@ -718,7 +718,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -727,7 +727,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Trng::new(props)?)))
 }
 

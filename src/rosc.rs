@@ -58,7 +58,7 @@
 //! # What is not
 //!
 //! * `DORMANT` stops the oscillator until its `wake` input is high, as in
-//!   [`xosc`](crate::dev::rp2::xosc) and with the same wiring — except that
+//!   [`xosc`](crate::xosc) and with the same wiring — except that
 //!   a ring oscillator has no start-up delay: it is `STABLE` again at once.
 //! * **Disabling the ROSC stops nothing that runs from it**: its published
 //!   rate goes to zero, and a clock domain whose source has stopped keeps the
@@ -76,25 +76,25 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::clock::Rational;
-use crate::core::device::{
+use rsemu_core::clock::Rational;
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind,
 };
-use crate::core::entropy::EntropyMeter;
-use crate::core::error::{BusError, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::dev::rp2::resetin::{RESTART_PIN, Strobed, Strobes};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::clksrc::{self, ClockSource, STOPPED};
-use crate::dev::rp2::xosc::{
+use rsemu_core::entropy::EntropyMeter;
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use crate::resetin::{RESTART_PIN, Strobed, Strobes};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::clksrc::{self, ClockSource, STOPPED};
+use crate::xosc::{
     DEFAULT_HZ as DEFAULT_REFERENCE, DORMANT_COMA, DORMANT_WAKE, WAKE_PIN,
 };
-use crate::machine::Instance;
-use crate::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
 
 const CLASS_NAME: &str = "rp.rosc";
 const STATE_VERSION: u32 = 1;
@@ -434,7 +434,7 @@ impl Rosc {
     ///
     /// # Errors
     ///
-    /// [`Error::Property`](crate::core::error::Error::Property) if a property
+    /// [`Error::Property`](rsemu_core::error::Error::Property) if a property
     /// is of the wrong kind, or is one this class does not know.
     pub fn new(props: &Props) -> Result<Rosc> {
         let mut r = props.reader();
@@ -563,8 +563,8 @@ impl Device for Rosc {
     fn sink(
         &self,
         port: &str,
-        sources: &[crate::core::wire::WireId],
-    ) -> Option<crate::core::device::SinkPin> {
+        sources: &[rsemu_core::wire::WireId],
+    ) -> Option<rsemu_core::device::SinkPin> {
         let which = match port {
             WAKE_PIN => 0,
             RESTART_PIN => 1,
@@ -590,7 +590,7 @@ impl Device for Rosc {
     }
 
     fn quiet_between_events(&self) -> bool {
-        // `core::sched::Scheduler::sync_lazy_devices` may pass it by.
+        // `rsemu_core::sched::Scheduler::sync_lazy_devices` may pass it by.
         // `COUNT` keeps its remainder, so two catch-ups count what one does,
         // and the oscillator publishes nothing a catch-up changes.
         true
@@ -651,7 +651,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -660,7 +660,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Rosc::new(props)?)))
 }
 
@@ -669,8 +669,8 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 pub fn schemas() -> Vec<ClassSchema> {
     vec![
         ClassSchema::new(CLASS_NAME)
-        .port(RESTART_PIN, crate::machine::validate::PortDir::In)
-            .port(WAKE_PIN, crate::machine::validate::PortDir::In)
+        .port(RESTART_PIN, rsemu_core::machine::validate::PortDir::In)
+            .port(WAKE_PIN, rsemu_core::machine::validate::PortDir::In)
             .prop(PropSchema::new("hz", ValueKind::Uint))
             .prop(PropSchema::new("reference", ValueKind::Uint))
             .prop(PropSchema::new("seed", ValueKind::Uint))
@@ -831,7 +831,7 @@ pub(crate) mod tests {
         tick(&saved, 7);
         read(&saved, RANDOMBIT);
         let restored = Rosc::with_config(DEFAULT_HZ, DEFAULT_REFERENCE, 99);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::power_on(7));

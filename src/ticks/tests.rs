@@ -1,7 +1,7 @@
     use super::*;
-    use crate::core::props::Value;
-    use crate::core::space::MemOps;
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_core::props::Value;
+    use rsemu_core::space::MemOps;
+    use crate::tickin::probe::watch;
 
     const TIMER0_CTRL: u64 = 0x18;
     const TIMER0_CYCLES: u64 = 0x1c;
@@ -63,9 +63,9 @@
     #[test]
     fn cycles_re_rates_the_named_domain() {
         let dev = Ticks::with_named(vec![(2, String::from("tick_timer0"))]);
-        let mut forest = crate::core::clock::ClockForest::new();
+        let mut forest = rsemu_core::clock::ClockForest::new();
         let osc = forest
-            .add_oscillator("clk_ref", crate::core::clock::Rational::integer(12_000_000))
+            .add_oscillator("clk_ref", rsemu_core::clock::Rational::integer(12_000_000))
             .unwrap();
         let tick = forest.add_domain("tick_timer0", osc, 1, 12).unwrap();
         *dev.regs.domains.lock() = vec![(2, tick)];
@@ -79,7 +79,7 @@
         forest.set_ratings(&batch).unwrap();
         assert_eq!(
             forest.domain_frequency(tick).unwrap(),
-            crate::core::clock::Rational::integer(500_000)
+            rsemu_core::clock::Rational::integer(500_000)
         );
         // Another generator's CYCLES names no domain and asks for nothing.
         write(&dev, WATCHDOG_CTRL + 4, 12);
@@ -105,7 +105,7 @@
         write(&saved, WATCHDOG_CTRL + 4, 24);
         let restored = Ticks::default();
         let (_w, timer0) = watch(&restored, "timer0");
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::POWER_ON);
@@ -120,8 +120,8 @@
         assert!(Ticks::new(&Props::new().with("timer2", Value::from("x"))).is_err());
         let schema = &schemas()[0];
         assert_eq!(schema.port_named("riscv").map(|p| p.dir), Some(PortDir::Out));
-        let ids = crate::core::wire::WireIdAllocator::new();
-        let wire = crate::core::wire::Wire::builder()
+        let ids = rsemu_core::wire::WireIdAllocator::new();
+        let wire = rsemu_core::wire::Wire::builder()
             .source(ids.alloc())
             .build_shared();
         assert!(Device::connect(&dev, "timer2", WireSource::new(wire, ids.alloc())).is_err());

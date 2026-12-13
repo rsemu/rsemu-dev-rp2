@@ -1,8 +1,8 @@
     use super::*;
-    use crate::core::space::MemOps;
-    use crate::core::wire::Wire;
-    use crate::dev::rp2::resetin::testkit::strobe;
-    use crate::dev::rp2::tickin::probe::{Probe, watch};
+    use rsemu_core::space::MemOps;
+    use rsemu_core::wire::Wire;
+    use crate::resetin::testkit::strobe;
+    use crate::tickin::probe::{Probe, watch};
 
     fn read(dev: &Psm, offset: u64) -> u32 {
         dev.regs.read_reg(offset, MemAttrs::DEFAULT).unwrap()
@@ -149,7 +149,7 @@
         write(&saved, FRCE_OFF, 1 << 24);
         write(&saved, WDSEL, 0x01ff_fff3);
         let restored = Psm::default();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let a = *saved.regs.state.lock();
         let b = *restored.regs.state.lock();
         assert_eq!(a, b);

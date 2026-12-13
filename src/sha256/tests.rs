@@ -178,7 +178,7 @@
             saved.regs.write(WDATA, &[*byte], MemAttrs::DEFAULT).unwrap();
         }
         let restored = Sha256::default();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::POWER_ON);
@@ -196,7 +196,7 @@
 
     #[test]
     fn the_resets_line_clears_the_hash_and_holds_the_block_deaf() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let dev = Sha256::default();
         let pin = line::released(&dev);

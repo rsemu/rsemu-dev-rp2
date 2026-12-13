@@ -1,7 +1,7 @@
     use super::*;
-    use crate::core::sync::{AtomicU32, Ordering};
-    use crate::core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink};
-    use crate::host::chardev::CharPort;
+    use rsemu_core::sync::{AtomicU32, Ordering};
+    use rsemu_core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink};
+    use rsemu_core::host::chardev::CharPort;
     use alloc::string::ToString;
 
     const XOR: u64 = 0x1000;
@@ -340,7 +340,7 @@
         run(&saved, FRAME + FRAME / 3);
         assert_eq!(saved_port.drain(), b"s");
         let (restored, port) = wired();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         assert_eq!(Device::current_tick(&restored), Device::current_tick(&saved));
         assert_eq!(
             Device::next_event_tick(&restored),
@@ -354,11 +354,11 @@
         assert_eq!(peek(&restored, UARTFR) & FR_BUSY, 0);
     }
 
-    use crate::dev::rp2::io_bank0;
-    use crate::dev::rp2::pins::IoBank;
-    use crate::dev::rp2::pins::testkit::{mux, probe};
-    use crate::dev::rp2::pins::{PAD_IE, PAD_ISO, PAD_OD};
-    use crate::dev::rp2::alias::AliasOp;
+    use crate::io_bank0;
+    use crate::pins::IoBank;
+    use crate::pins::testkit::{mux, probe};
+    use crate::pins::{PAD_IE, PAD_ISO, PAD_OD};
+    use crate::alias::AliasOp;
 
     /// UART `unit` on a bank, initialised as the SDK does it.
     fn on_pins(unit: u32) -> (Uart, Arc<CharPort>, IoBank) {
@@ -444,7 +444,7 @@
     #[test]
     fn the_qspi_banks_sd2_and_sd3_carry_uart0_with_function_11() {
         let (uart, port, _io) = on_pins(0);
-        let qspi = crate::dev::rp2::io_qspi::build();
+        let qspi = crate::io_qspi::build();
         let q = qspi.bank();
         assert!(uart.attach_qspi(q, 0));
         assert!(!uart.attach_qspi(q, 0), "once");
@@ -699,7 +699,7 @@
         assert_eq!((frame.start, frame.taken), (1000, 4));
 
         let (restored, _) = wired();
-        crate::dev::rp2::round_trip(&rx, &restored);
+        crate::round_trip(&rx, &restored);
         let got = *restored.interposer.tap.line.lock();
         assert_eq!(got.rx, line.rx);
         assert_eq!((got.rx_space, got.rx_zeros), (line.rx_space, line.rx_zeros));
@@ -777,7 +777,7 @@
 
     /// The levels `pin` shows over the ten bit times from `start`, sampled
     /// one cycle before and on each bit boundary.
-    fn bits(io: &IoBank, pin: &crate::dev::rp2::pins::testkit::Probe, start: u64) -> u32 {
+    fn bits(io: &IoBank, pin: &crate::pins::testkit::Probe, start: u64) -> u32 {
         let mut seen = 0;
         for k in 0..10 {
             Device::advance_to(io, start + k * BIT);
@@ -875,8 +875,8 @@
         Device::advance_to(&saved_io, 500 + 3 * BIT);
 
         let (restored, port, io, pin) = build();
-        crate::dev::rp2::round_trip(&saved_io, &io);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved_io, &io);
+        crate::round_trip(&saved, &restored);
         Device::after_load(&io);
         Device::after_load(&restored);
         // All but what is derived, which the next pump works out again.
@@ -1030,7 +1030,7 @@
 
     #[test]
     fn the_dma_requests_follow_the_enables_and_the_fifos() {
-        use crate::dev::rp2::tickin::probe::watch;
+        use crate::tickin::probe::watch;
 
         let (uart, port) = wired();
         let (_wt, tx) = watch(&uart, TX_DREQ_PIN);
@@ -1095,7 +1095,7 @@
         port.feed(b"abc");
         saved.pl011().pump();
         let (restored, _other) = wired();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         for offset in [
             UARTFR, UARTIBRD, UARTFBRD, UARTLCR_H, UARTCR, UARTIFLS, UARTIMSC, UARTRIS, UARTDMACR,
         ] {
@@ -1116,8 +1116,8 @@
 
     #[test]
     fn the_resets_line_is_the_pl011s_reset_and_holds_the_receiver_off() {
-        use crate::dev::rp2::resetin::testkit as line;
-        use crate::dev::rp2::tickin::probe::watch;
+        use crate::resetin::testkit as line;
+        use crate::tickin::probe::watch;
 
         let (uart, port) = wired();
         let (_wi, irq) = watch(&uart, IRQ_PIN);
@@ -1243,7 +1243,7 @@
 
     #[test]
     fn dmaonerr_holds_the_receive_request_while_an_error_interrupt_stands() {
-        use crate::dev::rp2::tickin::probe::watch;
+        use crate::tickin::probe::watch;
 
         let (uart, port) = wired();
         let (_wr, rx) = watch(&uart, RX_DREQ_PIN);
@@ -1299,7 +1299,7 @@
         run(&saved, 1);
         run(&saved, FRAME / 2);
         let (restored, other) = wired();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         assert_eq!(
             Device::next_event_tick(&restored),
             Device::next_event_tick(&saved)

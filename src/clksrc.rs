@@ -4,7 +4,7 @@
 //! multiply the crystal, and `CLOCKS` muxes and divides all of them into
 //! `clk_ref`, `clk_sys` and the rest. The muxes are in one block and the
 //! numbers they need are in three others, so each producer publishes a
-//! [`ClockSource`] as its [`ExportId::CLOCK_TREE`](crate::core::device::ExportId::CLOCK_TREE)
+//! [`ClockSource`] as its [`ExportId::CLOCK_TREE`](rsemu_core::device::ExportId::CLOCK_TREE)
 //! and `rp.clocks` is given the producers' names in the machine file and
 //! takes the handles at bind time.
 //!
@@ -36,10 +36,10 @@ use alloc::format;
 use alloc::string::ToString;
 use alloc::sync::{Arc, Weak};
 
-use crate::core::clock::Rational;
-use crate::core::error::{Error, Result};
-use crate::core::sync::{AtomicBool, LockRank, Mutex, Ordering};
-use crate::core::wire::{Level, WireSource};
+use rsemu_core::clock::Rational;
+use rsemu_core::error::{Error, Result};
+use rsemu_core::sync::{AtomicBool, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Level, WireSource};
 
 /// Told when a [`ClockSource`] it listens to changes.
 pub trait SourceListener: Send + Sync {
@@ -152,7 +152,7 @@ impl IrqOut {
         IrqOut(Mutex::with_rank(LockRank::WIRE, None))
     }
 
-    /// [`Device::connect`](crate::core::device::Device::connect) for a block
+    /// [`Device::connect`](rsemu_core::device::Device::connect) for a block
     /// whose only output is `irq`.
     pub(crate) fn connect(&self, port: &str, source: WireSource) -> Result<()> {
         if port != IRQ_PIN {
@@ -180,9 +180,9 @@ pub(crate) mod testing {
 
     use alloc::sync::Arc;
 
-    use crate::core::device::Device;
-    use crate::core::sync::{AtomicU32, Ordering};
-    use crate::core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink, WireSource};
+    use rsemu_core::device::Device;
+    use rsemu_core::sync::{AtomicU32, Ordering};
+    use rsemu_core::wire::{Level, Wire, WireId, WireIdAllocator, WireSink, WireSource};
 
     #[derive(Debug, Default)]
     pub(crate) struct Probe {

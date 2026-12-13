@@ -1,7 +1,7 @@
 use super::testkit::*;
 use super::*;
-use crate::core::wire::Pull;
-use crate::dev::rp2::{io_bank0, io_qspi};
+use crate::{io_bank0, io_qspi};
+use rsemu_core::wire::Pull;
 
 /// A peripheral that writes down what the bank tells it.
 #[derive(Debug, Default)]
@@ -350,7 +350,7 @@ fn a_held_pin_and_the_banks_place_in_time_are_in_the_snapshot() {
     saved.bank().set_external(7, Some(true));
     Device::advance_to(&saved, 1234);
     let restored = io_bank0::with_pins(30);
-    crate::dev::rp2::round_trip(&saved, &restored);
+    crate::round_trip(&saved, &restored);
     assert_eq!(Device::current_tick(&restored), 1234);
     // Still held: the pull-down does not win it back, and nothing about
     // being restored is an edge.
@@ -385,14 +385,14 @@ fn set(bank: &PinBank, word: SioWord, n: usize, on: bool) {
 
 #[test]
 fn the_io_reset_line_returns_the_mux_and_the_interrupts_and_nothing_else() {
-    use crate::dev::rp2::resetin::testkit as line;
+    use crate::resetin::testkit as line;
 
     let io = io_bank0::with_pins(30);
     let bank = io.bank();
     let ops = Aliased(Arc::clone(bank));
     let bus = |offset: u64| {
         let mut word = [0u8; 4];
-        crate::core::space::MemOps::read(&ops, offset, &mut word, A).unwrap();
+        rsemu_core::space::MemOps::read(&ops, offset, &mut word, A).unwrap();
         u32::from_le_bytes(word)
     };
     let (led, irq0) = (probe(&io, "gpio2"), probe(&io, "irq0"));
@@ -420,7 +420,7 @@ fn the_io_reset_line_returns_the_mux_and_the_interrupts_and_nothing_else() {
     assert_eq!(*recorder.mux.lock(), ["before", "after"]);
     // Held: the block reads zero and drops writes.
     assert_eq!(bus(2 * 8 + CTRL), 0);
-    crate::core::space::MemOps::write(&ops, 2 * 8 + CTRL, &5u32.to_le_bytes(), A).unwrap();
+    rsemu_core::space::MemOps::write(&ops, 2 * 8 + CTRL, &5u32.to_le_bytes(), A).unwrap();
     // The SIO is not in RESETS and still reads the pins.
     assert_eq!(bank.inputs(A) & (1 << 15), 1 << 15);
 
@@ -733,7 +733,7 @@ fn pins_the_package_lacks_are_storage() {
 fn dummy() -> WireSource {
     let id = WireId::new(9);
     WireSource::new(
-        crate::core::wire::Wire::builder().source(id).build_shared(),
+        rsemu_core::wire::Wire::builder().source(id).build_shared(),
         id,
     )
 }
@@ -796,7 +796,7 @@ fn both_classes_round_trip_a_snapshot() {
         busy(&saved);
         let restored = build();
         let pin = probe(&restored, "irq0");
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         assert!(saved.bank().snapshot_eq(restored.bank()));
         assert!(!restored.bank().snapshot_eq(build().bank()));
         assert!(pin.high(), "the restored edge is driven out again");
@@ -804,10 +804,10 @@ fn both_classes_round_trip_a_snapshot() {
 }
 
 /// `wire io_bank0.<from> -> io_bank0.<to>`.
-fn jumper(io: &IoBank, ids: &crate::core::wire::WireIdAllocator, from: &str, to: &str) {
+fn jumper(io: &IoBank, ids: &rsemu_core::wire::WireIdAllocator, from: &str, to: &str) {
     let id = ids.alloc();
     let back = Device::sink(io, to, &[id]).expect("a pin is an input");
-    let wire = crate::core::wire::Wire::builder()
+    let wire = rsemu_core::wire::Wire::builder()
         .source(id)
         .sink(back.sink, back.line)
         .build_shared();
@@ -827,7 +827,7 @@ fn jumper(io: &IoBank, ids: &crate::core::wire::WireIdAllocator, from: &str, to:
 /// bank while it loads.
 #[test]
 fn a_snapshot_restores_over_jumpered_pins_without_making_edges() {
-    let ids = crate::core::wire::WireIdAllocator::new();
+    let ids = rsemu_core::wire::WireIdAllocator::new();
     let build = || {
         let io = io_bank0::with_pins(30);
         jumper(&io, &ids, "gpio2", "gpio3");
@@ -856,7 +856,7 @@ fn a_snapshot_restores_over_jumpered_pins_without_making_edges() {
     // Into a bank whose jumpered pins are all low.
     let restored = build();
     assert!(!restored.bank().pin_level(12));
-    crate::dev::rp2::round_trip(&saved, &restored);
+    crate::round_trip(&saved, &restored);
     assert_eq!(edges(&restored), [0; 4], "no edge happened");
     assert!(saved.bank().snapshot_eq(restored.bank()));
     assert!(restored.bank().pin_level(3) && restored.bank().pin_level(12));
@@ -873,26 +873,26 @@ fn a_snapshot_restores_over_jumpered_pins_without_making_edges() {
     // The same with the pads block restored first, which writes its
     // registers into the bank before the bank's own state arrives.
     let pads_of = |io: &IoBank| {
-        use crate::dev::rp2::pads::{Pads, Variant};
+        use crate::pads::{Pads, Variant};
         let pads = Pads::build(Variant::Bank0);
         assert!(pads.attach(Arc::clone(io.bank())));
         pads
     };
     let (saved_pads, again) = (pads_of(&saved), build());
     let again_pads = pads_of(&again);
-    crate::dev::rp2::round_trip(&saved_pads, &again_pads);
-    crate::dev::rp2::round_trip(&saved, &again);
+    crate::round_trip(&saved_pads, &again_pads);
+    crate::round_trip(&saved, &again);
     assert_eq!(edges(&again), [0; 4], "nor in this order");
     assert!(saved.bank().snapshot_eq(again.bank()));
 }
 
 #[test]
 fn both_classes_construct_through_the_registry() {
-    let mut registry = crate::core::Registry::new();
-    crate::dev::rp2::register_classes(&mut registry).unwrap();
+    let mut registry = rsemu_core::Registry::new();
+    crate::register_classes(&mut registry).unwrap();
     for (class, region) in [("rp.io-bank0", "io_bank0"), ("rp.io-qspi", "io_qspi")] {
         let dev = registry
-            .create(class, &crate::core::props::Props::new())
+            .create(class, &rsemu_core::props::Props::new())
             .unwrap();
         assert_eq!(dev.class().name, class);
         let regs = dev.region("regs").unwrap();
@@ -900,8 +900,8 @@ fn both_classes_construct_through_the_registry() {
         assert_eq!(regs.len(), BLOCK_BYTES);
         assert!(dev.export(PIN_BANK).is_some());
     }
-    let wide = crate::core::props::Props::new().with("pins", 48u64);
+    let wide = rsemu_core::props::Props::new().with("pins", 48u64);
     let io = io_bank0::new(&wide).unwrap();
     assert_eq!(io.bank().pins(), 48);
-    assert!(io_bank0::new(&crate::core::props::Props::new().with("pins", 49u64)).is_err());
+    assert!(io_bank0::new(&rsemu_core::props::Props::new().with("pins", 49u64)).is_err());
 }

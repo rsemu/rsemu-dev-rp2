@@ -8,7 +8,7 @@
 //! millisecond by default, so uncoupled these land at an end of the round:
 //! at its start, *before* the sender acted, when the sender's turn came
 //! first, and up to a round late when it came second. With the cores'
-//! `interleave` property set (`core::sched::TickCursor::couple`) a core
+//! `interleave` property set (`rsemu_core::sched::TickCursor::couple`) a core
 //! that is asleep is woken on the cycle of the signal, and two cores both
 //! executing are never further apart than the slice.
 //!
@@ -568,7 +568,7 @@ fn a_coupled_machine_resumes_from_a_snapshot_taken_anywhere() {
             // instead: a `SEV` then latches an edge that does not wake it,
             // which a snapshot writes as taken and a restored core never
             // had. (The scheduler is told the same of both — `parked` in
-            // `cpu::arm::v7m` — but nothing on this board turns a round's
+            // `rsemu_cpu_arm::v7m` — but nothing on this board turns a round's
             // length into state, so this covers the path, not that rule.)
             //   sev ; wfi ; b 1
             load(&cpus[0], RECEIVER, &[0xbf40, 0xbf30, b(2, 1)]);

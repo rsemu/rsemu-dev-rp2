@@ -29,7 +29,7 @@
 //!   [`PinClient`]: see "Peripheral functions" below.
 //!
 //! The two views fetch the bank at bind time, by the object name a property
-//! gives them, through [`BindCtx::export_as`](crate::machine::BindCtx::export_as)
+//! gives them, through [`BindCtx::export_as`](rsemu_core::machine::BindCtx::export_as)
 //! — the tree's idiom for a handle that is neither a region, a wire nor a
 //! clock. A view never holds a lock of its own across a call into the bank,
 //! and the bank holds none across a call outward (`CLAUDE.md`, the
@@ -65,7 +65,7 @@
 //! 5. **The wire.** The pad presents a [`Drive`]: a strong level, a weak one
 //!    for a pull — the pad's own, or a board's pull-up where a peripheral
 //!    says there is one ([`PinBank::set_board_pull_ups`]) — or Hi-Z. On a net that resolves itself
-//!    ([`NetMode::Resolved`](crate::core::wire::NetMode)) the pin reads the
+//!    ([`NetMode::Resolved`](rsemu_core::wire::NetMode)) the pin reads the
 //!    net back, so an external driver, a board pull-up and the pad's own
 //!    resistor all combine as they do in copper. Elsewhere the pin reads its
 //!    own stage when that is driving, else whatever a wire into the pin
@@ -231,17 +231,17 @@ use alloc::string::ToString;
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, Export, ExportId, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef, RequesterId};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU32, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{Drive, FanIn, Level, Resolve, WireId, WireSink, WireSource};
-use crate::dev::rp2::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::machine::validate::port_index;
-use crate::machine::{BindCtx, Instance};
+use crate::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::device::{Device, DeviceClass, Export, ExportId, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::validate::port_index;
+use rsemu_core::machine::{BindCtx, Instance};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef, RequesterId};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU32, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Drive, FanIn, Level, Resolve, WireId, WireSink, WireSource};
 
 /// The handle an IO block publishes for `rp.pads` and `rp.sio` to hold: its
 /// [`PinBank`], as an [`Export::Opaque`]. An id of this module's own, outside
@@ -2784,8 +2784,8 @@ impl WireSink for PinSink {
 #[cfg(test)]
 pub(crate) mod testkit {
     use super::*;
-    use crate::core::sync::AtomicU32;
-    use crate::core::wire::{Pull, Wire, WireIdAllocator};
+    use rsemu_core::sync::AtomicU32;
+    use rsemu_core::wire::{Pull, Wire, WireIdAllocator};
 
     /// A sink that remembers the last level it was told.
     #[derive(Debug, Default)]

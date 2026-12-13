@@ -192,7 +192,7 @@ fn pico_sdk_sleeps_and_alarms_keep_time_whatever_else_is_running() {
     // other, and the scheduler runs the cores of a round one after the
     // other, so each used to land on a round boundary and these sleeps ran
     // up to 1300 µs over. The board's cores are coupled now (`interleave`,
-    // `core::sched::TickCursor::couple`): a wake-up reaches a sleeping core
+    // `rsemu_core::sched::TickCursor::couple`): a wake-up reaches a sleeping core
     // on its own cycle, and these are held to what core 0's are.
     let sleeps = count(&out, "core1 sleeps", "sleeps");
     let worst = count(&out, "core1 sleeps", "worst");

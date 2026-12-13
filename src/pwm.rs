@@ -162,20 +162,20 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{Level, WireId, WireSource};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::dma::{PULSE_DEMAND, PulseDemand, PulseWaker};
-use crate::dev::rp2::pins::{FUNCSEL_PWM, PIN_BANK, PinBank, PinClient, PinFunction, PinWave};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
-use crate::machine::{BindCtx, Instance};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Level, WireId, WireSource};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::dma::{PULSE_DEMAND, PulseDemand, PulseWaker};
+use crate::pins::{FUNCSEL_PWM, PIN_BANK, PinBank, PinClient, PinFunction, PinWave};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::machine::{BindCtx, Instance};
 
 const CLASS_NAME: &str = "rp.pwm";
 /// 2: the chunk begins with whether the block is held in reset
@@ -1468,7 +1468,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1477,7 +1477,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Pwm::new(props)?)))
 }
 

@@ -68,11 +68,11 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{DeviceClass, PropertySpec};
-use crate::core::error::Result;
-use crate::core::props::{Props, ValueKind};
-use crate::dev::rp2::pins::{IoBank, PinBank, PinNames, boxed};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::device::{DeviceClass, PropertySpec};
+use rsemu_core::error::Result;
+use rsemu_core::props::{Props, ValueKind};
+use crate::pins::{IoBank, PinBank, PinNames, boxed};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
 
 const CLASS_NAME: &str = "rp.io-qspi";
 /// 2: the chunk begins with whether the block is held in reset
@@ -97,7 +97,7 @@ pub const PIN_SD1: usize = 5;
 ///
 /// # Errors
 ///
-/// [`Error::Property`](crate::core::error::Error::Property) if `bootsel` is
+/// [`Error::Property`](rsemu_core::error::Error::Property) if `bootsel` is
 /// not a boolean, or a property this class does not know was given.
 pub fn new(props: &Props) -> Result<IoBank> {
     let mut r = props.reader();
@@ -147,7 +147,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -156,7 +156,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(new(props)?)))
 }
 
@@ -170,11 +170,11 @@ pub fn schemas() -> Vec<ClassSchema> {
         .prop(PropSchema::new("uart-boot", ValueKind::Bool))
         .port_bank("irq", PortDir::Out, 2)
         .port_bank("irq_ns", PortDir::Out, 2)
-        .port(crate::dev::rp2::pins::DORMANT_WAKE_PIN, PortDir::Out);
+        .port(crate::pins::DORMANT_WAKE_PIN, PortDir::Out);
     for name in PIN_NAMES {
         schema = schema.port(name, PortDir::InOut);
     }
-    vec![crate::dev::rp2::resetin::port(schema)]
+    vec![crate::resetin::port(schema)]
 }
 
 #[cfg(test)]

@@ -9,12 +9,12 @@ use alloc::vec::Vec;
 
 use super::engine::*;
 use super::*;
-use crate::core::space::MemOps;
-use crate::core::sync::AtomicU32;
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
-use crate::dev::rp2::io_bank0;
-use crate::dev::rp2::pins::{IoBank, PAD_IE, PAD_ISO, PAD_OD};
-use crate::dev::rp2::tickin::probe::watch;
+use rsemu_core::space::MemOps;
+use rsemu_core::sync::AtomicU32;
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
+use crate::io_bank0;
+use crate::pins::{IoBank, PAD_IE, PAD_ISO, PAD_OD};
+use crate::tickin::probe::watch;
 
 // -- a tiny assembler -------------------------------------------------------
 
@@ -956,7 +956,7 @@ fn on_pins(pins: &[usize]) -> (Pio, IoBank) {
 fn mux(io: &IoBank, n: usize, funcsel: u32) {
     let bank = io.bank();
     bank.pad_write(n, AliasOp::Xor, (bank.pad(n) ^ PAD_IE) & (PAD_IE | PAD_OD));
-    bank.write_reg(4 + 8 * n as u64, funcsel, AliasOp::Write, crate::dev::rp2::pins::testkit::A)
+    bank.write_reg(4 + 8 * n as u64, funcsel, AliasOp::Write, crate::pins::testkit::A)
         .unwrap();
     bank.pad_write(n, AliasOp::Clear, PAD_ISO);
 }
@@ -1207,11 +1207,11 @@ fn blocks_of_different_security_are_strangers_and_secure_pins_read_low() {
     run(&pio0, 4);
     // PIO1 opened to Non-secure code (NSP): PIO0 and PIO2 are denied it,
     // on every pin. GPIO 0 and 1 granted to Non-secure code.
-    let mut denied = [0u32; crate::dev::rp2::pins::MAX_PINS];
+    let mut denied = [0u32; crate::pins::MAX_PINS];
     denied.fill((1 << FUNCSEL_PIO0) | (1 << (FUNCSEL_PIO0 + 2)));
     io.bank().set_ns_functions(&denied);
     io.bank()
-        .set_security(0b11, crate::core::space::RequesterId::ANONYMOUS);
+        .set_security(0b11, rsemu_core::space::RequesterId::ANONYMOUS);
     // PIO0 raises flag 3 of the next block (PIO1) and flag 5 of the
     // previous (PIO2); PIO1 reads the pins and raises a flag of PIO0's.
     load(&pio0, &[irq_set(IRQ_NEXT | 3), irq_set(IRQ_PREV | 5), jmp(ALWAYS, 2)]);
@@ -1239,7 +1239,7 @@ fn blocks_of_different_security_are_strangers_and_secure_pins_read_low() {
     assert_eq!(sm(&pio1, 0).x & 0xf, 0b1111);
     // All three Non-secure: one domain again, and every block reads only
     // the two granted pins.
-    io.bank().set_ns_functions(&[0; crate::dev::rp2::pins::MAX_PINS]);
+    io.bank().set_ns_functions(&[0; crate::pins::MAX_PINS]);
     wr(&pio2, sm_reg(0, SM_INSTR), u32::from(jmp(ALWAYS, 0)));
     run(&pio0, 4);
     assert_eq!(sm(&pio2, 0).x & 0xf, 0b0011);
@@ -1509,8 +1509,8 @@ fn a_snapshot_mid_program_resumes_identically() {
     // forced instruction latched.
     Device::advance_to(&saved, 157);
     let (restored, restored_io) = build();
-    crate::dev::rp2::round_trip(&saved_io, &restored_io);
-    crate::dev::rp2::round_trip(&saved, &restored);
+    crate::round_trip(&saved_io, &restored_io);
+    crate::round_trip(&saved, &restored);
     assert_eq!(block(&restored), block(&saved));
     assert_eq!(now(&restored), 157);
     assert_eq!(rd(&restored, sm_reg(3, SM_EXECCTRL)) >> 31, 1);
@@ -1581,7 +1581,7 @@ fn a_restored_group_asks_to_be_woken_where_the_saved_one_does() {
     assert!(sm(&saved, 1).blocked, "parked");
 
     let restored = build();
-    crate::dev::rp2::round_trip(&saved, &restored);
+    crate::round_trip(&saved, &restored);
     assert_eq!(now(&restored), mid);
     assert_eq!(block(&restored), block(&saved));
     assert!(sm(&restored, 1).blocked, "and not looked at again");
@@ -1598,7 +1598,7 @@ fn a_restored_group_asks_to_be_woken_where_the_saved_one_does() {
     // A second snapshot, taken right on a wake-up, where there is no copy
     // part-way through: the bound alone has to come back.
     let again = build();
-    crate::dev::rp2::round_trip(&saved, &again);
+    crate::round_trip(&saved, &again);
     for n in 0..4 {
         assert_eq!(wake(&again), wake(&saved), "wake-up {n} of the second");
     }
@@ -1635,7 +1635,7 @@ fn an_irq_wait_loop_is_an_event_each_time_round() {
 
 #[test]
 fn the_resets_line_resets_one_block_and_leaves_its_neighbours_running() {
-    use crate::dev::rp2::resetin::testkit as line;
+    use crate::resetin::testkit as line;
 
     let io = io_bank0::with_pins(30);
     let pio0 = Pio::with_index(0);
@@ -1690,13 +1690,13 @@ fn the_resets_line_resets_one_block_and_leaves_its_neighbours_running() {
 /// a waveform nobody observes.
 #[derive(Debug)]
 struct Square {
-    bank: Arc<crate::dev::rp2::pins::PinBank>,
-    function: Arc<crate::dev::rp2::pins::PinFunction>,
+    bank: Arc<crate::pins::PinBank>,
+    function: Arc<crate::pins::PinFunction>,
     pins: u64,
     half: u64,
 }
 
-impl crate::dev::rp2::pins::PinWave for Square {
+impl crate::pins::PinWave for Square {
     fn wave(&self, tick: u64, pins: u64) -> Option<u64> {
         let pins = pins & self.pins & self.function.selected();
         if pins == 0 {
@@ -1720,7 +1720,7 @@ fn a_forced_instruction_sees_an_unobserved_waveform_on_its_own_cycle() {
         pins: 1 << 10,
         half: 100,
     });
-    bank.wave_source(Arc::downgrade(&wave) as alloc::sync::Weak<dyn crate::dev::rp2::pins::PinWave>);
+    bank.wave_source(Arc::downgrade(&wave) as alloc::sync::Weak<dyn crate::pins::PinWave>);
     bank.set_live(&function, 1 << 10, 1 << 10);
     mux(&io, 10, 4);
     assert_eq!(bank.lazy_pins(), 1 << 10, "nobody observes it");

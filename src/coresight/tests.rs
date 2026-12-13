@@ -36,6 +36,6 @@
         let saved = Coresight::default();
         saved.trace.flush.store(0, Ordering::Relaxed);
         let restored = Coresight::default();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         assert_eq!(restored.trace.flush.load(Ordering::Relaxed), 0);
     }

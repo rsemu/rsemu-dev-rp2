@@ -4,7 +4,7 @@
 //! [`Encoding`].
 //!
 //! It is not memory-mapped. It is reached by coprocessor instructions and
-//! attaches to a core through `cpu::arm::v7m::coproc` — `cp7 = rcp` on the
+//! attaches to a core through `rsemu_cpu_arm::v7m::coproc` — `cp7 = rcp` on the
 //! core's object — so the `Coprocessor` implementation here exists only in a
 //! build with `cpu-arm-v7m`; without it the class still builds, and nothing
 //! can issue it an instruction.
@@ -128,15 +128,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::RequesterId;
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU32, LockRank, Mutex, Ordering};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
-use crate::machine::realize::{BindCtx, Instance};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::RequesterId;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU32, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
 
 const RCP_CLASS: &str = "rp.rcp";
 const STATE_VERSION: u32 = 1;
@@ -812,11 +812,11 @@ impl Device for Rcp {
     }
 
     #[cfg(feature = "cpu-arm-v7m")]
-    fn export(&self, which: crate::core::device::ExportId) -> Option<crate::core::device::Export> {
-        use crate::cpu::arm::v7m::coproc::{COPROCESSOR, Coprocessor, CoprocessorPort};
+    fn export(&self, which: rsemu_core::device::ExportId) -> Option<rsemu_core::device::Export> {
+        use rsemu_cpu_arm::v7m::coproc::{COPROCESSOR, Coprocessor, CoprocessorPort};
         (which == COPROCESSOR).then(|| {
             let port = Arc::clone(&self.shared) as Arc<dyn Coprocessor>;
-            crate::core::device::Export::Opaque(Arc::new(CoprocessorPort(port)))
+            rsemu_core::device::Export::Opaque(Arc::new(CoprocessorPort(port)))
         })
     }
 }
@@ -842,10 +842,10 @@ impl Instance for Rcp {
 
 #[cfg(feature = "cpu-arm-v7m")]
 mod port {
-    //! The cores' side: `cpu::arm::v7m::coproc`.
+    //! The cores' side: `rsemu_cpu_arm::v7m::coproc`.
 
     use super::{Encoding, Form, Outcome, Shared};
-    use crate::cpu::arm::v7m::coproc::{Coprocessor, CpAccess, CpInsn, CpKind, CpResult};
+    use rsemu_cpu_arm::v7m::coproc::{Coprocessor, CpAccess, CpInsn, CpKind, CpResult};
 
     fn encoding(insn: &CpInsn) -> Encoding {
         Encoding {
@@ -905,7 +905,7 @@ pub static RCP: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&RCP)
 }
 
@@ -914,7 +914,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(RCP_CLASS, |props| Ok(Arc::new(Rcp::new(props)?)))
 }
 

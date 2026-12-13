@@ -1,8 +1,8 @@
     use super::*;
-    use crate::core::space::{MemOps, RequesterId};
-    use crate::dev::rp2::io_bank0;
-    use crate::dev::rp2::pins::testkit::*;
-    use crate::dev::rp2::pins::{PAD_IE, PAD_OD, PAD_PDE, PAD_PUE};
+    use rsemu_core::space::{MemOps, RequesterId};
+    use crate::io_bank0;
+    use crate::pins::testkit::*;
+    use crate::pins::{PAD_IE, PAD_OD, PAD_PDE, PAD_PUE};
 
     #[test]
     fn the_pads_come_up_at_the_datasheets_reset_values() {
@@ -134,7 +134,7 @@
             wr(&*saved.regs, 0x18, 0x1a5);
             wr(&*saved.regs, SWD, 0x033);
             let restored = Pads::build(variant);
-            crate::dev::rp2::round_trip(&saved, &restored);
+            crate::round_trip(&saved, &restored);
             for offset in (0..0xd0).step_by(4) {
                 assert_eq!(rd(&*saved.regs, offset), rd(&*restored.regs, offset));
             }
@@ -147,7 +147,7 @@
 
     #[test]
     fn the_resets_line_restores_every_pad_but_its_iso_bit() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let io = io_bank0::with_pins(30);
         let pads = Pads::build(Variant::Bank0);
@@ -197,8 +197,8 @@
     /// its reset value behind the latch.
     #[test]
     fn the_isolation_signal_isolates_every_pad_and_moves_no_pin() {
-        use crate::dev::rp2::pins::SioWord;
-        use crate::dev::rp2::resetin::testkit::strobe;
+        use crate::pins::SioWord;
+        use crate::resetin::testkit::strobe;
 
         let io = io_bank0::with_pins(30);
         let pads = Pads::build(Variant::Bank0);

@@ -27,7 +27,7 @@
 //! so the list only shrinks.
 //!
 //! ```sh
-//! RSEMU_RP2350_DIR=testdata/rp2350 cargo test --release --lib dev::rp2::regsweep -- --nocapture
+//! RSEMU_RP2350_DIR=testdata/rp2350 cargo test --release --lib regsweep -- --nocapture
 //! ```
 
 use std::collections::BTreeMap;
@@ -36,9 +36,9 @@ use std::path::PathBuf;
 use std::string::{String, ToString};
 use std::vec::Vec;
 
-use crate::core::space::MemAttrs;
-use crate::core::value::Width;
-use crate::machine::{Catalog, Machine};
+use rsemu_core::machine::{Catalog, Machine};
+use rsemu_core::space::MemAttrs;
+use rsemu_core::value::Width;
 
 /// What firmware's own accesses look like to the bus filter.
 const FIRMWARE: MemAttrs = MemAttrs::DEFAULT.with_secure(true).with_privileged(true);

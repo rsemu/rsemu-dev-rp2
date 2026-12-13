@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::space::MemOps;
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_core::space::MemOps;
+    use crate::tickin::probe::watch;
 
     const SET: u64 = 0x2000;
     const CLR: u64 = 0x3000;
@@ -26,9 +26,9 @@
 
     /// Counts the rising edges a wire delivers.
     #[derive(Debug, Default)]
-    struct Edges(crate::core::sync::AtomicU32);
+    struct Edges(rsemu_core::sync::AtomicU32);
 
-    impl crate::core::wire::WireSink for Edges {
+    impl rsemu_core::wire::WireSink for Edges {
         fn set_level(&self, _src: WireId, _line: u32, level: Level) {
             if level.is_high() {
                 self.0.fetch_add(1, Ordering::Relaxed);
@@ -38,9 +38,9 @@
 
     #[test]
     fn a_wrap_a_dma_channel_waits_on_is_an_event_and_a_pulse() {
-        use crate::core::device::Export;
-        use crate::core::wire::{Wire, WireIdAllocator, WireSink};
-        use crate::dev::rp2::dma::Dma;
+        use rsemu_core::device::Export;
+        use rsemu_core::wire::{Wire, WireIdAllocator, WireSink};
+        use crate::dma::Dma;
         let dev = Pwm::default();
         let dma = Dma::default();
         let Some(Export::Opaque(demand)) = Device::export(&dma, PULSE_DEMAND) else {
@@ -65,7 +65,7 @@
         // A channel paced by DREQ_PWM_WRAP1 (33) is triggered: the next wrap
         // is an event, and each wrap a pulse.
         let region = dma.region("").unwrap();
-        let crate::core::space::RegionKind::Io(regs) = region.kind() else {
+        let rsemu_core::space::RegionKind::Io(regs) = region.kind() else {
             panic!("an I/O region");
         };
         let w = |offset: u64, value: u32| {
@@ -249,9 +249,9 @@
         assert_eq!(read(&dev, 0x110), 0, "a hole");
     }
 
-    use crate::dev::rp2::io_bank0;
-    use crate::dev::rp2::pins::IoBank;
-    use crate::dev::rp2::pins::testkit::{A, mux, probe};
+    use crate::io_bank0;
+    use crate::pins::IoBank;
+    use crate::pins::testkit::{A, mux, probe};
 
     fn on_pins() -> (Pwm, IoBank) {
         let io = io_bank0::with_pins(30);
@@ -496,7 +496,7 @@
         write(&dev, slice(6, CTR), 0);
         write(&dev, slice(6, TOP), 0xffff);
         write(&dev, slice(6, CSR), CSR_EN | (2 << 4));
-        bank.pad_write(13, AliasOp::Clear, crate::dev::rp2::pins::PAD_IE);
+        bank.pad_write(13, AliasOp::Clear, crate::pins::PAD_IE);
         pulse(3);
         assert_eq!(read(&dev, slice(6, CTR)), 0);
     }
@@ -509,7 +509,7 @@
         write(&saved, slice(6, CSR), CSR_EN | (1 << 4));
         run(&saved, 100);
         let restored = Pwm::default();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         run(&restored, 50);
@@ -530,7 +530,7 @@
 
         let restored = Pwm::default();
         let (_w, irq0) = watch(&restored, "irq0");
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::RESET);
@@ -557,7 +557,7 @@
         assert_eq!(read(&dev, slice(11, TOP)), 0xffff);
         assert_eq!(read(&dev, slice(11, DIV)), DIV_RESET);
 
-        let mut reg = crate::core::Registry::new();
+        let mut reg = rsemu_core::Registry::new();
         register(&mut reg).unwrap();
         assert!(register(&mut reg).is_err());
         let made = reg.create(CLASS_NAME, &Props::new()).unwrap();
@@ -571,7 +571,7 @@
 
     #[test]
     fn the_resets_line_stops_every_slice_and_restores_the_registers() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let dev = Pwm::default();
         let (_w0, irq0) = watch(&dev, "irq0");

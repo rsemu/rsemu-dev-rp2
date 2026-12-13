@@ -27,7 +27,7 @@
 //!   done, which is all the hardware shows. It counts only while the
 //!   oscillator is enabled.
 //! * **The output**, published in hertz for `rp.clocks`
-//!   ([`clksrc`](crate::dev::rp2::clksrc)): the `hz` property once `STABLE`,
+//!   ([`clksrc`](crate::clksrc)): the `hz` property once `STABLE`,
 //!   nothing before.
 //!
 //! # Time
@@ -73,21 +73,21 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::clock::Rational;
-use crate::core::device::{
+use rsemu_core::clock::Rational;
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind,
 };
-use crate::core::error::{BusError, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::dev::rp2::resetin::{RESTART_PIN, Strobed, Strobes};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::clksrc::{ClockSource, STOPPED};
-use crate::machine::Instance;
-use crate::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use crate::resetin::{RESTART_PIN, Strobed, Strobes};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::clksrc::{ClockSource, STOPPED};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
 
 const CLASS_NAME: &str = "rp.xosc";
 const STATE_VERSION: u32 = 1;
@@ -405,7 +405,7 @@ impl Xosc {
     ///
     /// # Errors
     ///
-    /// [`Error::Property`](crate::core::error::Error::Property) if a property
+    /// [`Error::Property`](rsemu_core::error::Error::Property) if a property
     /// is of the wrong kind, or is one this class does not know.
     pub fn new(props: &Props) -> Result<Xosc> {
         let mut r = props.reader();
@@ -527,8 +527,8 @@ impl Device for Xosc {
     fn sink(
         &self,
         port: &str,
-        sources: &[crate::core::wire::WireId],
-    ) -> Option<crate::core::device::SinkPin> {
+        sources: &[rsemu_core::wire::WireId],
+    ) -> Option<rsemu_core::device::SinkPin> {
         let which = match port {
             WAKE_PIN => 0,
             RESTART_PIN => 1,
@@ -553,7 +553,7 @@ impl Device for Xosc {
     }
 
     fn quiet_between_events(&self) -> bool {
-        // `core::sched::Scheduler::sync_lazy_devices` may pass it by.
+        // `rsemu_core::sched::Scheduler::sync_lazy_devices` may pass it by.
         // The startup delay and `COUNT` end at events; a catch-up between
         // them republishes the same clock, which changes nothing.
         true
@@ -599,7 +599,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -608,7 +608,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Xosc::new(props)?)))
 }
 
@@ -617,8 +617,8 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 pub fn schemas() -> Vec<ClassSchema> {
     vec![
         ClassSchema::new(CLASS_NAME)
-        .port(RESTART_PIN, crate::machine::validate::PortDir::In)
-            .port(WAKE_PIN, crate::machine::validate::PortDir::In)
+        .port(RESTART_PIN, rsemu_core::machine::validate::PortDir::In)
+            .port(WAKE_PIN, rsemu_core::machine::validate::PortDir::In)
             .prop(PropSchema::new("hz", ValueKind::Uint))
             .region("")
             .region("regs"),
@@ -699,11 +699,11 @@ pub(crate) mod tests {
     /// pico-sdk's `xosc_dormant`: write `"coma"`, then spin on `STABLE`.
     #[test]
     fn dormant_stops_the_crystal_until_wake_and_then_it_starts_up_again() {
-        use crate::core::wire::Level;
+        use rsemu_core::wire::Level;
 
         let xosc = Xosc::default();
         sdk_xosc_init(&xosc);
-        let id = crate::core::wire::WireId::new(7);
+        let id = rsemu_core::wire::WireId::new(7);
         let wake = Device::sink(&xosc, WAKE_PIN, &[id]).expect("the wake input");
 
         write(&xosc, DORMANT, DORMANT_COMA, AliasOp::Write);
@@ -796,7 +796,7 @@ pub(crate) mod tests {
         write(&saved, COUNT, 0x4000, AliasOp::Write);
         tick(&saved, 1000);
         let restored = Xosc::default();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::POWER_ON);

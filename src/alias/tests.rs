@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::sync::{LockRank, Mutex};
+use rsemu_core::sync::{LockRank, Mutex};
 
 #[derive(Debug)]
 struct One(Mutex<u32>);

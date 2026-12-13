@@ -11,14 +11,14 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, Export, ResetKind};
-use crate::core::props::Props;
-use crate::core::space::{AddressSpace, RamStore, Region, RequesterId, UnassignedPolicy};
-use crate::cpu::arm::v7m::coproc::{COPROCESSOR, Coprocessor, CoprocessorPort};
-use crate::cpu::arm::v7m::sys::{Exception, fsr, shcsr};
-use crate::cpu::arm::v7m::{ArmV7m, Config, Idau, Security};
-use crate::dev::rp2::dcp::Dcp;
-use crate::dev::rp2::rcp::{self, Rcp};
+use crate::dcp::Dcp;
+use crate::rcp::{self, Rcp};
+use rsemu_core::device::{Device, Export, ResetKind};
+use rsemu_core::props::Props;
+use rsemu_core::space::{AddressSpace, RamStore, Region, RequesterId, UnassignedPolicy};
+use rsemu_cpu_arm::v7m::coproc::{COPROCESSOR, Coprocessor, CoprocessorPort};
+use rsemu_cpu_arm::v7m::sys::{Exception, fsr, shcsr};
+use rsemu_cpu_arm::v7m::{ArmV7m, Config, Idau, Security};
 
 // ---------------------------------------------------------------------------
 // Harness
@@ -256,8 +256,8 @@ const fn rcp_salt(core: u8) -> rcp::Encoding {
 }
 
 /// `rcp.nmi<n> -> cpu.nmi`.
-fn wire_nmi(dev: &Rcp, n: usize, to: &Harness) -> Arc<crate::core::wire::Wire> {
-    use crate::core::wire::{Wire, WireIdAllocator, WireSource};
+fn wire_nmi(dev: &Rcp, n: usize, to: &Harness) -> Arc<rsemu_core::wire::Wire> {
+    use rsemu_core::wire::{Wire, WireIdAllocator, WireSource};
     let id = WireIdAllocator::new().alloc();
     let pin = Device::sink(to.cpu.as_ref(), "nmi", &[id]).expect("an nmi pin");
     let wire = Wire::builder()

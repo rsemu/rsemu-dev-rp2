@@ -98,20 +98,20 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, LockRank, Mutex, Ordering};
-use crate::dev::rp2::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
-use crate::core::wire::WireId;
-use crate::dev::rp2::pins::{PAD_ISO, PAD_MASK, PIN_BANK, PinBank};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable, Strobed, Strobes};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
-use crate::machine::{BindCtx, Instance};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, LockRank, Mutex, Ordering};
+use crate::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
+use rsemu_core::wire::WireId;
+use crate::pins::{PAD_ISO, PAD_MASK, PIN_BANK, PinBank};
+use crate::resetin::{self, ResetInput, Resettable, Strobed, Strobes};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::machine::{BindCtx, Instance};
 
 const CLASS_NAME: &str = "rp.pads";
 /// 2: the chunk begins with whether the block is held in reset
@@ -382,7 +382,7 @@ impl Pads {
 
     /// The register block behind its aliases, as the region dispatches to it.
     #[cfg(test)]
-    pub(crate) fn mem(&self) -> impl crate::core::space::MemOps {
+    pub(crate) fn mem(&self) -> impl rsemu_core::space::MemOps {
         Aliased(Arc::clone(&self.regs))
     }
 
@@ -525,7 +525,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -534,7 +534,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Pads::new(props)?)))
 }
 

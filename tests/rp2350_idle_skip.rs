@@ -1,4 +1,4 @@
-//! Idle skipping (`core::idle`, the `idle-skip` property of `cpu.arm.v7m`)
+//! Idle skipping (`rsemu_core::idle`, the `idle-skip` property of `cpu.arm.v7m`)
 //! changes what a run costs the host and **nothing else**: the same board
 //! running the same program with it off and with it on is in the same state
 //! at every instant anybody can look.

@@ -43,7 +43,7 @@
 //! | [`sysinfo`] | `rp.sysinfo` | `CHIP_ID`, `PACKAGE_SEL`, `PLATFORM`, `GITREF_RP2350` |
 //! | [`trng`] | `rp.trng` | the TRNG: timed 192-bit collections from a seeded generator, `BUSY`/`VALID`/`ISR`, the interrupt |
 //! | [`usb`] | `rp.usb` | the USB controller: a full-speed device on a USB bus or the host of one, its dual-port RAM, double buffering, the host's `EPX` and interrupt endpoints, suspend and every interrupt source |
-//! | [`uart`] | `rp.uart` | UART0/UART1: the PL011 model (`dev::arm::pl011`) behind the bus interposer that turns alias writes into read-modify-writes, reaching its port through the pins muxed to it, and transmitting and receiving bit by bit on pins something is wired to |
+//! | [`uart`] | `rp.uart` | UART0/UART1: the PL011 model (`rsemu_dev_platform::arm::pl011`) behind the bus interposer that turns alias writes into read-modify-writes, reaching its port through the pins muxed to it, and transmitting and receiving bit by bit on pins something is wired to |
 //! | [`spi`] | `rp.spi` | SPI0/SPI1: a PL022 master on an SPI bus, with timed frames, GPIO or `SSPFSS` chip select and DMA requests; a bit-level waveform on observed pins, and a slave clocked by its pins |
 //! | [`pio`] | `rp.pio` | PIO0–PIO2: twelve cycle-exact state machines in one lazily advanced group, their FIFOs and IRQ flags, driving and reading the pins through the function mux |
 //! | [`i2c`] | `rp.i2c` | I2C0/I2C1: a DW_apb_i2c master on an I2C bus, with the command FIFO, transmit aborts and DMA requests; on observed pins the bit-level waveform, clock stretching and the slave |
@@ -66,9 +66,9 @@
 //! `dev-arm` for the one block that is not Raspberry Pi's own design: the
 //! UARTs are PL011s, and [`uart`] wraps that model rather than copying it.
 //! `no_std + alloc`, no `unsafe`, no dependencies. [`qmi`] and [`spi`] are
-//! masters on [`crate::bus::spi`] and [`i2c`] on [`crate::bus::i2c`], which is
+//! masters on [`rsemu_bus::spi`] and [`i2c`] on [`rsemu_bus::i2c`], which is
 //! why the feature brings `bus-spi` and `bus-i2c`; [`usb`] is a device on
-//! [`crate::bus::usb`], or its host, which is why it brings `bus-usb`.
+//! [`rsemu_bus::usb`], or its host, which is why it brings `bus-usb`.
 
 #![cfg(feature = "dev-rp2350")]
 #![cfg_attr(not(feature = "std"), no_std)]
@@ -78,42 +78,6 @@ extern crate alloc;
 
 /// Package version of this crate, for recording the build alongside a snapshot.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
-// moved out of the rsemu monolith and still names `crate::core::…`,
-// `crate::dev::…` and so on; these resolve those paths to the crates that
-// hold them now. Transitional: the paths can be rewritten to the direct form
-// at leisure.
-#[allow(unused_imports)]
-use rsemu_bus as bus;
-#[allow(unused_imports)]
-use rsemu_core as core;
-#[allow(unused_imports)]
-use rsemu_core::host;
-#[allow(unused_imports)]
-use rsemu_core::machine;
-#[allow(unused_imports)]
-pub(crate) mod cpu {
-    pub(crate) use rsemu_cpu_arm as arm;
-    #[cfg(feature = "rsemu-cpu-riscv")]
-    pub(crate) use rsemu_cpu_riscv as riscv;
-}
-#[allow(unused_imports)]
-pub(crate) mod dev {
-    pub(crate) use crate as rp2;
-    pub(crate) use rsemu_core::dev::*;
-    pub(crate) use rsemu_core::dt::fdt;
-    pub(crate) use rsemu_dev_display as display;
-    pub(crate) use rsemu_dev_display::*;
-    pub(crate) use rsemu_dev_platform as platform;
-    pub(crate) use rsemu_dev_platform::*;
-    #[cfg(feature = "rsemu-dev-storage")]
-    pub(crate) use rsemu_dev_storage as storage;
-    #[cfg(feature = "rsemu-dev-storage")]
-    pub(crate) use rsemu_dev_storage::*;
-    #[cfg(feature = "rsemu-dev-usb")]
-    pub(crate) use rsemu_dev_usb as usb;
-}
 
 pub mod alias;
 pub mod clksrc;
@@ -131,8 +95,8 @@ mod coproc_tests;
 
 use alloc::vec::Vec;
 
-use crate::core::error::Result;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::error::Result;
+use rsemu_core::machine::validate::ClassSchema;
 
 /// Declare the class modules and the three aggregators over them. One name
 /// per line, so that two changes adding a block each touch different lines.
@@ -145,7 +109,7 @@ macro_rules! classes {
         /// # Errors
         ///
         /// If something already claimed one of the names.
-        pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
+        pub fn register_classes(registry: &mut rsemu_core::Registry) -> Result<()> {
             $($module::register(registry)?;)*
             Ok(())
         }
@@ -155,7 +119,7 @@ macro_rules! classes {
         /// # Errors
         ///
         /// If one of the classes is already bound.
-        pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+        pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
             $($module::bind(bindings)?;)*
             Ok(())
         }
@@ -215,10 +179,10 @@ classes! {
 /// `restored`. The caller then compares the two.
 #[cfg(test)]
 pub(crate) fn round_trip(
-    saved: &dyn crate::core::device::Device,
-    restored: &dyn crate::core::device::Device,
+    saved: &dyn rsemu_core::device::Device,
+    restored: &dyn rsemu_core::device::Device,
 ) {
-    use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+    use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
     let class = saved.class();
     let mut shape = MachineShape::new();
@@ -240,14 +204,14 @@ pub(crate) fn round_trip(
 pub mod machines;
 
 /// Register the RP2350 family with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `dev-rp2`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `dev-rp2`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("dev-rp2", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, schemas())?;
         #[cfg(any(

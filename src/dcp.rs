@@ -161,15 +161,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::cmp::Ordering;
 
-use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind};
-use crate::core::error::{Error, Result};
-use crate::core::props::Props;
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::dev::rp2::rcp::{Encoding, Form};
-use crate::dev::rp2::resetin::{RESTART_PIN, Strobed, Strobes};
-use crate::machine::realize::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::device::{Device, DeviceClass, RealizeCtx, ResetKind};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::props::Props;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use crate::rcp::{Encoding, Form};
+use crate::resetin::{RESTART_PIN, Strobed, Strobes};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::machine::validate::ClassSchema;
 
 const CLASS_NAME: &str = "rp.dcp";
 /// Still 1: the stub this replaced saved nothing, and a machine that gains
@@ -995,10 +995,10 @@ impl Shared {
 
 #[cfg(feature = "cpu-arm-v7m")]
 mod port {
-    //! The core's side: `cpu::arm::v7m::coproc`.
+    //! The core's side: `rsemu_cpu_arm::v7m::coproc`.
 
     use super::{Encoding, Form, Shared};
-    use crate::cpu::arm::v7m::coproc::{Coprocessor, CpAccess, CpKind, CpResult};
+    use rsemu_cpu_arm::v7m::coproc::{Coprocessor, CpAccess, CpKind, CpResult};
 
     impl Coprocessor for Shared {
         fn execute(&self, access: &CpAccess) -> CpResult {
@@ -1102,8 +1102,8 @@ impl Device for Dcp {
     fn sink(
         &self,
         port: &str,
-        sources: &[crate::core::wire::WireId],
-    ) -> Option<crate::core::device::SinkPin> {
+        sources: &[rsemu_core::wire::WireId],
+    ) -> Option<rsemu_core::device::SinkPin> {
         (port == RESTART_PIN).then(|| self.shared.strobes.sink(&self.shared, 0, sources))
     }
 
@@ -1145,11 +1145,11 @@ impl Device for Dcp {
     }
 
     #[cfg(feature = "cpu-arm-v7m")]
-    fn export(&self, which: crate::core::device::ExportId) -> Option<crate::core::device::Export> {
-        use crate::cpu::arm::v7m::coproc::{COPROCESSOR, Coprocessor, CoprocessorPort};
+    fn export(&self, which: rsemu_core::device::ExportId) -> Option<rsemu_core::device::Export> {
+        use rsemu_cpu_arm::v7m::coproc::{COPROCESSOR, Coprocessor, CoprocessorPort};
         (which == COPROCESSOR).then(|| {
             let port = Arc::clone(&self.shared) as Arc<dyn Coprocessor>;
-            crate::core::device::Export::Opaque(Arc::new(CoprocessorPort(port)))
+            rsemu_core::device::Export::Opaque(Arc::new(CoprocessorPort(port)))
         })
     }
 }
@@ -1170,7 +1170,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1179,7 +1179,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Dcp::new(props)?)))
 }
 
@@ -1187,7 +1187,7 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 #[must_use]
 pub fn schemas() -> Vec<ClassSchema> {
     vec![ClassSchema::new(CLASS_NAME)
-        .port(RESTART_PIN, crate::machine::validate::PortDir::In)]
+        .port(RESTART_PIN, rsemu_core::machine::validate::PortDir::In)]
 }
 
 #[cfg(test)]

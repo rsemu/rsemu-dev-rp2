@@ -39,7 +39,7 @@
 //! place host floating point belongs.
 
 use super::*;
-use crate::core::props::Value as PropValue;
+use rsemu_core::props::Value as PropValue;
 
 /// A core's registers are 32 bits; the sequences below are written in them.
 struct Cp(Engine);
@@ -1355,7 +1355,7 @@ fn a_snapshot_resumes_a_sequence_in_flight() {
     run(&saved, 5, mcrr(1, 2), u64::from(2.5f32.to_bits()) << 32 | u64::from(f32::NAN.to_bits()));
     run(&saved, 5, cdp(0, 1, 0), 0);
     let restored = dcp();
-    crate::dev::rp2::round_trip(&saved, &restored);
+    crate::round_trip(&saved, &restored);
     for bank in [false, true] {
         assert_eq!(saved.engine(bank), restored.engine(bank));
         assert_ne!(saved.engine(bank), Engine::default());

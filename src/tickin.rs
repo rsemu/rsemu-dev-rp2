@@ -8,7 +8,7 @@
 //!
 //! | | |
 //! | --- | --- |
-//! | its **rate** changes (`CYCLES`) | `rp.ticks` re-rates the consumer's clock domain through [`ClockControl`](crate::core::clock::ClockControl) |
+//! | its **rate** changes (`CYCLES`) | `rp.ticks` re-rates the consumer's clock domain through [`ClockControl`](rsemu_core::clock::ClockControl) |
 //! | it **stops** (`ENABLE` = 0) | a [rate change](https://github.com/rsemu/rsemu-core/blob/master/docs/techniques/clock-control.md) leaves the gate unchanged. The generator drives a wire and the consumer counts only while it is high |
 //!
 //! This module is the consumer's end of that wire: an `enable` input pin and
@@ -20,7 +20,7 @@
 //!
 //! # An unwired pin is a running tick
 //!
-//! The rule [`st` peripherals](crate::dev::stm32) follow for their clock
+//! The rule [`st` peripherals](https://docs.rs/rsemu-dev-stm32) follow for their clock
 //! gates, for the same reason: a board that drew the wire has said the tick is
 //! the TICKS block's to give, and a board that drew none does not model one.
 //! So [`TickInput::running`] answers *true* until a wire exists.
@@ -38,9 +38,9 @@
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::SinkPin;
-use crate::core::sync::{AtomicBool, LockRank, Mutex, Ordering};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink};
+use rsemu_core::device::SinkPin;
+use rsemu_core::sync::{AtomicBool, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink};
 
 /// The name of the tick-enable input.
 pub const ENABLE_PIN: &str = "enable";
@@ -169,9 +169,9 @@ where
 #[cfg(test)]
 pub(crate) mod probe {
     use super::*;
-    use crate::core::device::Device;
-    use crate::core::sync::AtomicU32;
-    use crate::core::wire::{Wire, WireIdAllocator, WireSource};
+    use rsemu_core::device::Device;
+    use rsemu_core::sync::AtomicU32;
+    use rsemu_core::wire::{Wire, WireIdAllocator, WireSource};
 
     /// Records a line's level and counts its rising edges.
     #[derive(Debug, Default)]

@@ -63,14 +63,14 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::dev::rp2::hstx::{HSTX_STREAM, Hub, Layout, Run, StreamSink, Tmds, tmds_decode};
-use crate::machine::validate::{ClassSchema, PropSchema};
-use crate::machine::{BindCtx, Instance};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use crate::hstx::{HSTX_STREAM, Hub, Layout, Run, StreamSink, Tmds, tmds_decode};
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
+use rsemu_core::machine::{BindCtx, Instance};
 
 const CLASS_NAME: &str = "rp.dvi-sink";
 const STATE_VERSION: u32 = 1;
@@ -361,7 +361,7 @@ impl StreamSink for Picture {
 }
 
 #[cfg(any(feature = "dev-ssd1306", feature = "dev-ssd16xx", feature = "dev-st77xx", feature = "dev-uc81xx"))]
-impl crate::dev::lcd::panel::Panel for Picture {
+impl rsemu_dev_display::lcd::panel::Panel for Picture {
     fn geometry(&self) -> (u32, u32) {
         Picture::geometry(self)
     }
@@ -452,8 +452,8 @@ impl DviSink {
     /// The picture, as the seam a host display captures.
     #[cfg(any(feature = "dev-ssd1306", feature = "dev-ssd16xx", feature = "dev-st77xx", feature = "dev-uc81xx"))]
     #[must_use]
-    pub fn panel(&self) -> Arc<dyn crate::dev::lcd::panel::Panel> {
-        Arc::clone(&self.picture) as Arc<dyn crate::dev::lcd::panel::Panel>
+    pub fn panel(&self) -> Arc<dyn rsemu_dev_display::lcd::panel::Panel> {
+        Arc::clone(&self.picture) as Arc<dyn rsemu_dev_display::lcd::panel::Panel>
     }
 }
 
@@ -627,35 +627,35 @@ pub static CLASS: DeviceClass = DeviceClass {
 };
 
 /// The picture-owning half of the same class, for
-/// [`host::display::panel`](crate::host::display::panel).
+/// [panel capture](rsemu_dev_display::lcd::panel_display::capture).
 #[cfg(any(feature = "dev-ssd1306", feature = "dev-ssd16xx", feature = "dev-st77xx", feature = "dev-uc81xx"))]
-pub static DVI_PANEL: crate::dev::lcd::panel::PanelClass = crate::dev::lcd::panel::PanelClass {
+pub static DVI_PANEL: rsemu_dev_display::lcd::panel::PanelClass = rsemu_dev_display::lcd::panel::PanelClass {
     name: CLASS_NAME,
     construct: |props| {
         let device = Arc::new(DviSink::new(props)?);
         let panel = device.panel();
-        Ok(crate::dev::lcd::panel::Built {
+        Ok(rsemu_dev_display::lcd::panel::Built {
             instance: device as Arc<dyn Instance>,
             panel,
         })
     },
 };
 
-/// The DVI sink's [`DisplayHook`](crate::host::display::DisplayHook): the
+/// The DVI sink's [`DisplayHook`](rsemu_core::host::display::DisplayHook): the
 /// monitor's picture, captured into the one panel table the display
 /// family's hook reads.
 #[cfg(any(feature = "dev-ssd1306", feature = "dev-ssd16xx", feature = "dev-st77xx", feature = "dev-uc81xx"))]
-pub const DISPLAY_HOOK: crate::host::display::DisplayHook = crate::host::display::DisplayHook::new(
+pub const DISPLAY_HOOK: rsemu_core::host::display::DisplayHook = rsemu_core::host::display::DisplayHook::new(
     "panel.rp2-dvi",
-    crate::host::display::DisplayHook::PANEL,
+    rsemu_core::host::display::DisplayHook::PANEL,
     install_panel,
-    crate::dev::lcd::panel_display::capture::take_hook,
+    rsemu_dev_display::lcd::panel_display::capture::take_hook,
 );
 
 /// [`DISPLAY_HOOK`]'s `install`.
 #[cfg(any(feature = "dev-ssd1306", feature = "dev-ssd16xx", feature = "dev-st77xx", feature = "dev-uc81xx"))]
-fn install_panel(options: &mut crate::machine::BuildOptions) -> Result<()> {
-    crate::dev::lcd::panel_display::capture::install_classes(options, &[DVI_PANEL])
+fn install_panel(options: &mut rsemu_core::machine::BuildOptions) -> Result<()> {
+    rsemu_dev_display::lcd::panel_display::capture::install_classes(options, &[DVI_PANEL])
 }
 
 /// Add [`CLASS`] to a registry.
@@ -663,7 +663,7 @@ fn install_panel(options: &mut crate::machine::BuildOptions) -> Result<()> {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -672,7 +672,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(DviSink::new(props)?)))
 }
 

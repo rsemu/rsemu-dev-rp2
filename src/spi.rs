@@ -2,7 +2,7 @@
 //!
 //! The RP2350's SPI is an ARM PrimeCell Synchronous Serial Port, PL022 —
 //! the block Arm DDI 0194 describes — behind the same bus interposer the
-//! UARTs sit behind. This is that block as a master on [`crate::bus::spi`].
+//! UARTs sit behind. This is that block as a master on [`rsemu_bus::spi`].
 //!
 //! # Registers
 //!
@@ -45,7 +45,7 @@
 //! frame starts exactly where the last one ended for as long as the TX FIFO
 //! supplies one.
 //!
-//! That is the choice `stm32.spi` (`dev::stm32::spi`) makes and for its
+//! That is the choice `stm32.spi` (`rsemu_dev_stm32::spi`) makes and for its
 //! reason: firmware polls `BSY`/`TNF`/`RNE`, a FIFO only fills up if frames
 //! take time, the receive timeout is a number of bit periods, and the frame
 //! output below is a function of whether frames are back to back. An
@@ -54,7 +54,7 @@
 //! hardware has no bit clock at all — is counted as 2 so that a frame always
 //! ends.
 //!
-//! The targets stay on the named bus ([`Link::Wired`](crate::bus::spi::Link)
+//! The targets stay on the named bus ([`Link::Wired`](rsemu_bus::spi::Link)
 //! is not offered), and what the pins decide is whether the controller is
 //! connected to it. The pins also carry the frame itself, bit by bit, to
 //! whoever watches them, and a frame can be received from them: see "On the
@@ -211,24 +211,24 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::bus::spi::{ChipSelect, MAX_CHIP_SELECTS, SpiBus, buses};
-use crate::core::device::{
+use rsemu_bus::spi::{ChipSelect, MAX_CHIP_SELECTS, SpiBus, buses};
+use rsemu_core::device::{
     Device, DeviceClass, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
-use crate::dev::rp2::clocks::{Clock, Rates};
-use crate::dev::rp2::pins::table::{self, Spi as Signal};
-use crate::dev::rp2::pins::{FUNCSEL_SPI, PIN_BANK, PinBank, PinClient, PinFunction, PinWave};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
-use crate::dev::rp2::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema, port_index};
-use crate::machine::{BindCtx, Instance};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
+use crate::clocks::{Clock, Rates};
+use crate::pins::table::{self, Spi as Signal};
+use crate::pins::{FUNCSEL_SPI, PIN_BANK, PinBank, PinClient, PinFunction, PinWave};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
+use crate::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema, port_index};
+use rsemu_core::machine::{BindCtx, Instance};
 
 const CLASS_NAME: &str = "rp.spi";
 
@@ -1838,7 +1838,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1847,7 +1847,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Spi::new(props)?)))
 }
 

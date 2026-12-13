@@ -25,7 +25,7 @@
 //! `bus` and `port` name the port of a [`UsbBus`] that is this board's USB
 //! socket. In device mode the block **plugs itself into that port** while its
 //! pull-up is on, and whatever calls the bus's transaction methods — a host
-//! controller, a test, [`bus::usb::host`](crate::bus::usb::host) — is the
+//! controller, a test, [`rsemu_bus::usb::host`] — is the
 //! host. In host mode it is that port's host, and drives whatever a machine
 //! file or a test put there (the `host` submodule has that half). With nothing else on
 //! the bus the firmware sees what an unplugged board sees: no bus reset, no
@@ -148,24 +148,24 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::bus::usb::{
+use rsemu_bus::usb::{
     Completion, DataPid, DeviceAddress, SetupPacket, Speed, Status, UsbBus, UsbDevice, buses,
 };
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{Mapping, MemAttrs, MemOps, MemResult, RamStore, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU32, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::clocks::{Clock, Rates};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::machine::Instance;
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{Mapping, MemAttrs, MemOps, MemResult, RamStore, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU32, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink, WireSource};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::clocks::{Clock, Rates};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
 
 mod host;
 
@@ -1819,7 +1819,7 @@ impl Device for Usb {
 }
 
 impl Instance for Usb {
-    fn bind(&self, ctx: &crate::machine::BindCtx<'_>) -> Result<()> {
+    fn bind(&self, ctx: &rsemu_core::machine::BindCtx<'_>) -> Result<()> {
         if let Some(name) = &self.clocks {
             self.connect_clocks(ctx.export_as::<Rates>(name, ExportId::CLOCK_TREE)?);
         }
@@ -1861,7 +1861,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1870,7 +1870,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Usb::new(props)?)))
 }
 

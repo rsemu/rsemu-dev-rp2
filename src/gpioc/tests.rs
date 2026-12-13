@@ -1,5 +1,5 @@
     use super::*;
-    use crate::dev::rp2::sio::Sio;
+    use crate::sio::Sio;
 
     const OUT: u8 = 0;
     const OE: u8 = 4;
@@ -196,7 +196,7 @@
     /// reach that pin and nothing else, in every form.
     #[test]
     fn non_secure_code_reaches_the_pins_gpio_nsmask_grants() {
-        use crate::dev::rp2::pins::PinBank;
+        use crate::pins::PinBank;
         let (g, sio) = rig();
         let (bank0, qspi) = (PinBank::bank0(30), PinBank::qspi());
         assert!(sio.attach_banks(Arc::clone(&bank0), Arc::clone(&qspi)));
@@ -242,7 +242,7 @@
 
     #[test]
     fn the_class_takes_a_sio_link_and_nothing_else() {
-        assert!(Gpioc::new(&Props::new().with("pins", crate::core::props::Value::from(3u64))).is_err());
+        assert!(Gpioc::new(&Props::new().with("pins", rsemu_core::props::Value::from(3u64))).is_err());
         assert_eq!(CLASS.name, "rp.gpioc");
         assert_eq!(schemas().len(), 1);
     }

@@ -183,7 +183,7 @@
 //! *steady* between those events ([`MemOps::steady_read`]): a processor
 //! spinning on `TXFF` or `BUSY`, as pico-sdk's `uart_putc` and
 //! `uart_tx_wait_blocking` do, is skipped to the end of the frame by
-//! [`core::idle`](crate::core::idle) rather than interpreted for it.
+//! [`rsemu_core::idle`] rather than interpreted for it.
 //!
 //! # The host's end of the line
 //!
@@ -277,7 +277,7 @@
 //! PL011 TRM's operation and interrupt descriptions); ARM DDI 0183, the
 //! PL011 TRM, §2.4 and §3.3; pico-sdk `hardware_uart/uart.c` (BSD-3-Clause)
 //! for what firmware does with the block. The PL011 itself is
-//! `dev::arm::pl011`. No emulator source of any licence was consulted.
+//! `rsemu_dev_platform::arm::pl011`. No emulator source of any licence was consulted.
 
 use alloc::boxed::Box;
 use alloc::collections::VecDeque;
@@ -287,27 +287,27 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, ExportId, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{MemAttrs, MemOps, MemResult, Region, RegionKind, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{Level, WireId, WireSource};
-use crate::dev::arm::pl011::{FIFO_DEPTH_R1P5, Pl011};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::clocks::{Clock, Rates};
-use crate::dev::rp2::pins::table::{self, Uart as Signal};
-use crate::dev::rp2::pins::{
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{MemAttrs, MemOps, MemResult, Region, RegionKind, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Level, WireId, WireSource};
+use rsemu_dev_platform::arm::pl011::{FIFO_DEPTH_R1P5, Pl011};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::clocks::{Clock, Rates};
+use crate::pins::table::{self, Uart as Signal};
+use crate::pins::{
     FUNCSEL_UART, FUNCSEL_UART_AUX, PIN_BANK, PinBank, PinClient, PinFunction, PinWave,
 };
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::host::chardev::{CharDevice, ports};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
-use crate::machine::{BindCtx, Instance};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::host::chardev::{CharDevice, ports};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::machine::{BindCtx, Instance};
 
 const CLASS_NAME: &str = "rp.uart";
 
@@ -1164,7 +1164,7 @@ impl Interposer {
     /// edge that let `nUARTCTS` go — a transmitter left able to start is
     /// never left idle, and a character never starts before the shift
     /// register is free. Nothing here depends on when a read looked, so a
-    /// poll skipped (`core::idle`) or interpreted leaves the same line.
+    /// poll skipped (`rsemu_core::idle`) or interpreted leaves the same line.
     /// Called with no lock held.
     fn tx_advance(&self, pins: Option<&Pins>, now: u64) -> bool {
         {
@@ -2489,7 +2489,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -2498,7 +2498,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Uart::new(props)?)))
 }
 

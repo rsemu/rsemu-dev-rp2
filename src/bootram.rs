@@ -65,18 +65,18 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::Props;
-use crate::core::space::{
+use rsemu_core::device::{Device, DeviceClass, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::Props;
+use rsemu_core::space::{
     AccessConstraints, Mapping, MemAttrs, MemOps, MemResult, RamStore, Region, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::dev::rp2::resetin::{RESTART_PIN, Strobed, Strobes};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::machine::Instance;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use crate::resetin::{RESTART_PIN, Strobed, Strobes};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::ClassSchema;
 
 const CLASS_NAME: &str = "rp.bootram";
 const STATE_VERSION: u32 = 1;
@@ -286,8 +286,8 @@ impl Device for BootRam {
     fn sink(
         &self,
         port: &str,
-        sources: &[crate::core::wire::WireId],
-    ) -> Option<crate::core::device::SinkPin> {
+        sources: &[rsemu_core::wire::WireId],
+    ) -> Option<rsemu_core::device::SinkPin> {
         (port == RESTART_PIN).then(|| self.regs.strobes.sink(&self.regs, 0, sources))
     }
 
@@ -312,7 +312,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -321,7 +321,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(BootRam::new(props)?)))
 }
 
@@ -329,7 +329,7 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 #[must_use]
 pub fn schemas() -> Vec<ClassSchema> {
     vec![ClassSchema::new(CLASS_NAME)
-        .port(RESTART_PIN, crate::machine::validate::PortDir::In).region("").region("regs")]
+        .port(RESTART_PIN, rsemu_core::machine::validate::PortDir::In).region("").region("regs")]
 }
 
 #[cfg(test)]

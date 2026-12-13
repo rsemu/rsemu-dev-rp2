@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::sync::AtomicU32;
+use rsemu_core::sync::AtomicU32;
 
 #[derive(Debug, Default)]
 struct Toy {
@@ -48,8 +48,8 @@ fn an_unwired_input_is_out_of_reset_and_a_drawn_wire_starts_held() {
 }
 
 /// One chunk of `dev`'s state, as a machine's snapshot holds it.
-fn chunk(dev: &dyn crate::core::device::Device) -> Vec<u8> {
-    use crate::core::state::{MachineShape, StateReader, StateWriter};
+fn chunk(dev: &dyn rsemu_core::device::Device) -> Vec<u8> {
+    use rsemu_core::state::{MachineShape, StateReader, StateWriter};
     let class = dev.class();
     let mut shape = MachineShape::new();
     shape.add_device("dev", class.name).unwrap();
@@ -67,7 +67,7 @@ fn chunk(dev: &dyn crate::core::device::Device) -> Vec<u8> {
 /// then delivers again not one either.
 #[test]
 fn a_restored_level_is_taken_silently_and_its_redelivery_is_no_edge() {
-    use crate::core::state::{MachineShape, StateReader, StateWriter};
+    use rsemu_core::state::{MachineShape, StateReader, StateWriter};
     let save = |toy: &Toy| {
         let mut shape = MachineShape::new();
         shape.add_device("toy", "toy").unwrap();
@@ -80,7 +80,7 @@ fn a_restored_level_is_taken_silently_and_its_redelivery_is_no_edge() {
     let load = |toy: &Toy, bytes: &[u8]| {
         let reader = StateReader::new(bytes).unwrap();
         let chunk = reader
-            .load("toy", "toy", 1, &crate::core::state::Migrations::new())
+            .load("toy", "toy", 1, &rsemu_core::state::Migrations::new())
             .unwrap();
         toy.input.load(&mut chunk.reader()).unwrap();
     };
@@ -134,9 +134,9 @@ fn a_restored_level_is_taken_silently_and_its_redelivery_is_no_edge() {
 /// load (`rp.pio`'s dividers).
 #[test]
 fn every_class_with_the_pin_restores_whether_it_is_held() {
-    use crate::core::props::Props;
-    let mut registry = crate::core::Registry::new();
-    crate::dev::rp2::register_classes(&mut registry).unwrap();
+    use rsemu_core::props::Props;
+    let mut registry = rsemu_core::Registry::new();
+    crate::register_classes(&mut registry).unwrap();
     let classes: [(&str, Props); 22] = [
         ("rp.adc", Props::new()),
         ("rp.dma", Props::new()),
@@ -178,7 +178,7 @@ fn every_class_with_the_pin_restores_whether_it_is_held() {
         let _line = testkit::wire(&*held);
         let restored = build();
         let line = testkit::released(&*restored);
-        crate::dev::rp2::round_trip(&*held, &*restored);
+        crate::round_trip(&*held, &*restored);
         assert_eq!(chunk(&*restored), chunk(&*held), "{class}: as saved");
         // What `Machine::load` does next: the saved level, to every sink.
         testkit::set(&line, true);
@@ -192,7 +192,7 @@ fn every_class_with_the_pin_restores_whether_it_is_held() {
         let _line = testkit::released(&*released);
         let restored = build();
         let line = testkit::wire(&*restored);
-        crate::dev::rp2::round_trip(&*released, &*restored);
+        crate::round_trip(&*released, &*restored);
         assert_eq!(chunk(&*restored), chunk(&*released), "{class}: as saved");
         testkit::set(&line, false);
         assert_eq!(chunk(&*restored), chunk(&*released), "{class}");

@@ -48,7 +48,7 @@
 //! tree is flat — because the muxes make any generator's parent a matter of
 //! register state, and a rating is measured against a parent that the seam
 //! cannot change. The ring oscillator is therefore modelled as an exact
-//! ratio of the crystal too ([`rosc`](crate::dev::rp2::rosc)): what firmware
+//! ratio of the crystal too ([`rosc`](crate::rosc)): what firmware
 //! measures is exactly the nominal figure, and the two oscillators' physical
 //! independence is not modelled.
 //!
@@ -90,7 +90,7 @@
 //!   after a watchdog reboot `clk_peri` is still rated as it last ran, with
 //!   `CLK_PERI_CTRL` back at zero — so it is the machine's clock chunk, not
 //!   this block's, that carries a domain's rating through a snapshot
-//!   (`machine::machine`, `save_clocks`). pico-sdk does not poll `ENABLED`; it waits a few cycles.
+//!   (`rsemu_core::machine::machine`, `save_clocks`). pico-sdk does not poll `ENABLED`; it waits a few cycles.
 //! * **`FC0`**: a write to `FC0_SRC` measures and finishes within the write,
 //!   so `FC0_STATUS.RUNNING` never reads set and `DONE` reads set from then
 //!   on. `FC0_RESULT` is what the counter would settle on —
@@ -190,22 +190,22 @@ use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::clock::{ClockControl, DomainId, Rational};
-use crate::core::device::{
+use rsemu_core::clock::{ClockControl, DomainId, Rational};
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind,
 };
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{Level, WireId, WireSink, WireSource};
-use crate::dev::rp2::resetin::{RESTART_PIN, Strobed, Strobes};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::clksrc::{ClockSource, IRQ_PIN, IrqOut, STOPPED, SourceListener};
-use crate::dev::rp2::xosc::DEFAULT_HZ as DEFAULT_REFERENCE;
-use crate::machine::Instance;
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Level, WireId, WireSink, WireSource};
+use crate::resetin::{RESTART_PIN, Strobed, Strobes};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::clksrc::{ClockSource, IRQ_PIN, IrqOut, STOPPED, SourceListener};
+use crate::xosc::DEFAULT_HZ as DEFAULT_REFERENCE;
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
 
 const CLASS_NAME: &str = "rp.clocks";
 
@@ -1035,7 +1035,7 @@ impl Registers {
         let stopped = asleep && rates[usize::from(Clock::SYS.0)].is_zero();
         let out = self.dormant.lock().clone();
         if let Some(out) = out {
-            out.set(crate::core::wire::Level::from_bool(stopped));
+            out.set(rsemu_core::wire::Level::from_bool(stopped));
         }
         self.dormant_now.store(stopped, Ordering::Relaxed);
         self.apply_gates(self.enabled(&state));
@@ -1391,8 +1391,8 @@ impl Device for Clocks {
     fn sink(
         &self,
         port: &str,
-        sources: &[crate::core::wire::WireId],
-    ) -> Option<crate::core::device::SinkPin> {
+        sources: &[rsemu_core::wire::WireId],
+    ) -> Option<rsemu_core::device::SinkPin> {
         if let Some(index) = SLEEP_PINS.iter().position(|p| *p == port) {
             let pin = Arc::new(SleepPin {
                 regs: Arc::downgrade(&self.regs),
@@ -1400,7 +1400,7 @@ impl Device for Clocks {
             });
             self.regs.sleep_wired[index].store(true, Ordering::Relaxed);
             self.regs.sleep_pins.lock().push(Arc::clone(&pin));
-            return Some(crate::core::device::SinkPin {
+            return Some(rsemu_core::device::SinkPin {
                 sink: pin,
                 line: 0,
             });
@@ -1444,7 +1444,7 @@ impl Device for Clocks {
 }
 
 impl Instance for Clocks {
-    fn bind(&self, ctx: &crate::machine::BindCtx<'_>) -> Result<()> {
+    fn bind(&self, ctx: &rsemu_core::machine::BindCtx<'_>) -> Result<()> {
         let mut resolved = Vec::with_capacity(self.regs.named.len());
         for (clock, name) in &self.regs.named {
             let peer = ctx.peer(name)?;
@@ -1717,7 +1717,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1726,7 +1726,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Clocks::new(props)?)))
 }
 
@@ -1734,7 +1734,7 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 #[must_use]
 pub fn schemas() -> Vec<ClassSchema> {
     let mut schema = ClassSchema::new(CLASS_NAME)
-        .port(RESTART_PIN, crate::machine::validate::PortDir::In)
+        .port(RESTART_PIN, rsemu_core::machine::validate::PortDir::In)
         .prop(PropSchema::new("reference", ValueKind::Uint))
         .prop(PropSchema::new("lposc", ValueKind::Uint))
         .prop(PropSchema::new("gpin0", ValueKind::Uint))

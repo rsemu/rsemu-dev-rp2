@@ -1,5 +1,5 @@
     use super::*;
-    use crate::dev::rp2::tickin::probe::watch;
+    use crate::tickin::probe::watch;
 
     const CORE0: MemAttrs = MemAttrs::DEFAULT.with_secure(true).with_privileged(true);
 
@@ -77,7 +77,7 @@
     /// its own state: it finds no timer either, and core 0 still does.
     #[test]
     fn the_core_force_core_ns_names_finds_no_timer() {
-        use crate::core::space::RequesterId;
+        use rsemu_core::space::RequesterId;
         let dev = Mtime::default();
         let bank = PinBank::bank0(30);
         dev.attach_bank(Arc::clone(&bank));
@@ -167,7 +167,7 @@
         set_cmp(&saved, core1, 7000);
         run(&saved, 1234);
         let (restored, _) = two_cores();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         let after = *restored.regs.state.lock();
         assert_eq!(before, after);
@@ -197,6 +197,6 @@
         let schema = &schemas()[0];
         assert!(schema.port_named("irq1").is_some());
         assert!(schema.port_named(tickin::ENABLE_PIN).is_some());
-        let mut registry = crate::core::Registry::new();
+        let mut registry = rsemu_core::Registry::new();
         register(&mut registry).unwrap();
     }

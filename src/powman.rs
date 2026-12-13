@@ -231,19 +231,19 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::Props;
-use crate::core::sched::{LazyHandle, LazyLink};
-use crate::core::space::{AddressSpace, MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{Level, WireId, WireSource};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::pins::{PIN_BANK, PinBank, PinClient};
-use crate::dev::rp2::resetin::{self, Strobed, Strobes};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
-use crate::machine::{BindCtx, Instance};
+use rsemu_core::device::{Device, DeviceClass, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::Props;
+use rsemu_core::sched::{LazyHandle, LazyLink};
+use rsemu_core::space::{AddressSpace, MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Level, WireId, WireSource};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::pins::{PIN_BANK, PinBank, PinClient};
+use crate::resetin::{self, Strobed, Strobes};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::machine::{BindCtx, Instance};
 
 const CLASS_NAME: &str = "rp.powman";
 /// 2: the GPIO power-up latches, the two `STATE` flags, the memory owed a
@@ -1483,7 +1483,7 @@ impl Device for Powman {
     }
 
     fn quiet_between_events(&self) -> bool {
-        // `core::sched::Scheduler::sync_lazy_devices` may pass it by.
+        // `rsemu_core::sched::Scheduler::sync_lazy_devices` may pass it by.
         // Between events only `TIME` moves, exactly; powering down waits on
         // an event, and the watchdog strobe syncs first.
         true
@@ -1542,15 +1542,15 @@ pub static CLASS: DeviceClass = DeviceClass {
               switched core powered down until the alarm), the chip-level resets a watchdog \
               event can be, and the always-on millisecond timer with its alarm",
     properties: &[
-        crate::core::device::PropertySpec {
+        rsemu_core::device::PropertySpec {
             name: "bank0",
-            kind: crate::core::props::ValueKind::Link,
+            kind: rsemu_core::props::ValueKind::Link,
             required: false,
             summary: "the rp.io-bank0 whose pins the GPIO power-up sources PWRUP0-3 read",
         },
-        crate::core::device::PropertySpec {
+        rsemu_core::device::PropertySpec {
             name: "qspi",
-            kind: crate::core::props::ValueKind::Link,
+            kind: rsemu_core::props::ValueKind::Link,
             required: false,
             summary: "the rp.io-qspi whose pins the GPIO power-up sources read as 48-53",
         },
@@ -1563,7 +1563,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1572,7 +1572,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Powman::new(props)?)))
 }
 
@@ -1591,8 +1591,8 @@ pub fn schemas() -> Vec<ClassSchema> {
             .port(SWCORE_OFF_PIN, PortDir::Out)
             .port(XIP_LOST_PIN, PortDir::Out)
             .port(WATCHDOG_PIN, PortDir::In)
-            .prop(PropSchema::new("bank0", crate::core::props::ValueKind::Link))
-            .prop(PropSchema::new("qspi", crate::core::props::ValueKind::Link)),
+            .prop(PropSchema::new("bank0", rsemu_core::props::ValueKind::Link))
+            .prop(PropSchema::new("qspi", rsemu_core::props::ValueKind::Link)),
     ]
 }
 

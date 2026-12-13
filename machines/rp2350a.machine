@@ -117,14 +117,14 @@ machine "rp2350a" {
   #
   # `idle-skip` passes the time a core spends asleep in `wfi`/`wfe`, and the
   # iterations of a loop that provably changes nothing, in one step each
-  # instead of a cycle at a time (`core::idle`). It is exact — the machine
+  # instead of a cycle at a time (`rsemu_core::idle`). It is exact — the machine
   # is in the same state with it off, at every instant; tests/
   # rp2350_idle_skip.rs and benches/rp2350_realtime.rs hold it to that — and
   # it is what a board with a core parked in the ROM costs nothing for:
   # pico-sdk firmware asleep runs at a few hundred times real time with it
   # and somewhat below real time without.
   #
-  # `interleave` couples the two cores (`core::sched::TickCursor::couple`).
+  # `interleave` couples the two cores (`rsemu_core::sched::TickCursor::couple`).
   # The scheduler gives each core one turn a round, a millisecond, so what
   # one does to the other — `SEV` through the crossed `txev`/`rxev` wires
   # below, the SIO's FIFO and doorbell interrupts, any interrupt a write

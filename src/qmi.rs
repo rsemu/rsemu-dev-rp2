@@ -22,9 +22,9 @@
 //!
 //! # The memories are on an SPI bus
 //!
-//! The QMI is a master on a named [`bus::spi`](crate::bus::spi) bus; the
-//! flash ([`flash.spinor`](crate::dev::flash::spinor)) sits on chip select 0
-//! and a board may put a [`psram.qspi`](crate::dev::psram) on chip select 1.
+//! The QMI is a master on a named [`rsemu_bus::spi`] bus; the
+//! flash ([`flash.spinor`](rsemu_dev_storage::flash::spinor)) sits on chip select 0
+//! and a board may put a [`psram.qspi`](rsemu_dev_storage::psram) on chip select 1.
 //!
 //! **Direct mode really drives the bus.** Each `DIRECT_TX` entry is clocked
 //! to whichever chip select `DIRECT_CSR` asserts, at the entry's width, and
@@ -51,10 +51,10 @@
 //!
 //! # A window read is the array, not a frame
 //!
-//! [`stm32.octospi`](crate::dev::stm32::octospi) serves its window by
+//! [`stm32.octospi`](https://docs.rs/rsemu-dev-stm32/latest/rsemu_dev_stm32/octospi/) serves its window by
 //! clocking a whole read frame per access. This is the instruction-fetch
 //! path of every firmware image, so a window read here goes straight to the
-//! part's array through [`SpiSlave::memory`](crate::bus::spi::SpiSlave::memory)
+//! part's array through [`SpiSlave::memory`](rsemu_bus::spi::SpiSlave::memory)
 //! — after checking what a frame would have depended on:
 //!
 //! * `DIRECT_CSR.EN` is clear. While direct mode is on, a window access is a
@@ -121,7 +121,7 @@
 //!
 //! At the register write that changes any of the conditions, **before the
 //! next instruction**. A write handler cannot remap the space it was called
-//! through ([`core::space`](crate::core::space), "A remap from a write
+//! through ([`rsemu_core::space`], "A remap from a write
 //! handler"), so the device is lazily advanced on a clock for one purpose:
 //! the write marks the mapping stale and gives the device an event at once,
 //! the processor that wrote stops at its next instruction boundary
@@ -241,29 +241,29 @@ use alloc::vec;
 use alloc::vec::Vec;
 use ::core::fmt;
 
-use crate::bus::spi::{ChipSelect, Lines, MemoryArray, SpiBus, buses};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::sched::LazyHandle;
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{
+use rsemu_bus::spi::{ChipSelect, Lines, MemoryArray, SpiBus, buses};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::sched::LazyHandle;
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, Mapping, MappingId, MemAttrs, MemOps, MemResult, Perms,
     RamStore, Region, RegionRef, RequesterId,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU32, AtomicU64, LockRank, Mutex, Ordering, RwLock};
-use crate::core::wire::{Level, WireSource};
-use crate::dev::rp2::resetin::{RESTART_PIN, Strobed, Strobes};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU32, AtomicU64, LockRank, Mutex, Ordering, RwLock};
+use rsemu_core::wire::{Level, WireSource};
+use crate::resetin::{RESTART_PIN, Strobed, Strobes};
 
 /// The input POWMAN pulses when the XIP power domain is switched off
 /// (`rp.powman`'s `xip-lost`): the cache's contents are lost.
 pub const POWER_LOST_PIN: &str = "power-lost";
 /// The [`Strobes`] index of [`POWER_LOST_PIN`]; `restart` is 0.
 const STROBE_POWER_LOST: u32 = 1;
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::xipcache::{Cache, LINE, Outcome, Ways};
-use crate::machine::{BindCtx, Instance};
-use crate::machine::validate::{ClassSchema, PropSchema};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::xipcache::{Cache, LINE, Outcome, Ways};
+use rsemu_core::machine::{BindCtx, Instance};
+use rsemu_core::machine::validate::{ClassSchema, PropSchema};
 
 const CLASS_NAME: &str = "rp.qmi";
 /// 4: the chunk ends with the cache's tags, its eviction generator, its
@@ -1591,7 +1591,7 @@ impl Device for Qmi {
     }
 
     // A moment with no access in flight, which is what a retopology needs
-    // and a register write does not have (`dev::q35::mch` has the long form
+    // and a register write does not have (`rsemu_dev_pc::q35::mch` has the long form
     // of the argument). The device counts nothing; it is lazily advanced so
     // that a change of mapping owed by a write is an *event*, at once: the
     // processor that wrote stops at its next instruction boundary, the round
@@ -1629,7 +1629,7 @@ impl Device for Qmi {
         // an event this device takes on in the middle of one end the round
         // of the processor whose write it was: on a board whose two cores
         // share a crystal nothing else places the event at its writer
-        // (`core::sched`, `LazySlot::places_writes_for`; `rp.accessctrl`
+        // (`rsemu_core::sched`, `LazySlot::places_writes_for`; `rp.accessctrl`
         // does the same, for the same reason).
         handle.read_at_readers();
         self.shared.fast.lock().handle = Some(handle);
@@ -1724,8 +1724,8 @@ impl Device for Qmi {
     fn sink(
         &self,
         port: &str,
-        sources: &[crate::core::wire::WireId],
-    ) -> Option<crate::core::device::SinkPin> {
+        sources: &[rsemu_core::wire::WireId],
+    ) -> Option<rsemu_core::device::SinkPin> {
         match port {
             RESTART_PIN => Some(self.shared.strobes.sink(&self.shared, 0, sources)),
             POWER_LOST_PIN => Some(self.shared.strobes.sink(
@@ -1795,7 +1795,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1804,7 +1804,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Qmi::new(props)?)))
 }
 
@@ -1812,11 +1812,11 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 #[must_use]
 pub fn schemas() -> Vec<ClassSchema> {
     let mut schema = ClassSchema::new(CLASS_NAME)
-        .port(RESTART_PIN, crate::machine::validate::PortDir::In)
-        .port(POWER_LOST_PIN, crate::machine::validate::PortDir::In)
-        .port(DREQ_PINS[0], crate::machine::validate::PortDir::Out)
-        .port(DREQ_PINS[1], crate::machine::validate::PortDir::Out)
-        .port(DREQ_PINS[2], crate::machine::validate::PortDir::Out)
+        .port(RESTART_PIN, rsemu_core::machine::validate::PortDir::In)
+        .port(POWER_LOST_PIN, rsemu_core::machine::validate::PortDir::In)
+        .port(DREQ_PINS[0], rsemu_core::machine::validate::PortDir::Out)
+        .port(DREQ_PINS[1], rsemu_core::machine::validate::PortDir::Out)
+        .port(DREQ_PINS[2], rsemu_core::machine::validate::PortDir::Out)
         .prop(PropSchema::new("bus", ValueKind::Str).required())
         .region("")
         .region("regs")
@@ -1832,15 +1832,15 @@ pub fn schemas() -> Vec<ClassSchema> {
 #[cfg(all(test, feature = "dev-flash-spinor"))]
 mod tests {
     use super::*;
-    use crate::core::props::{Media, Value};
-    use crate::dev::flash::spinor::SpiNor;
+    use rsemu_core::props::{Media, Value};
+    use rsemu_dev_storage::flash::spinor::SpiNor;
 
     /// The RP2 family and the flash on its QSPI bus, composed alone: the
     /// classes the board files below name.
-    fn family() -> crate::machine::Catalog {
-        let mut c = crate::machine::Catalog::new();
-        crate::dev::rp2::register(&mut c).expect("the RP2 family composes");
-        crate::dev::storage::register(&mut c).expect("the storage family composes");
+    fn family() -> rsemu_core::machine::Catalog {
+        let mut c = rsemu_core::machine::Catalog::new();
+        crate::register(&mut c).expect("the RP2 family composes");
+        rsemu_dev_storage::register(&mut c).expect("the storage family composes");
         c
     }
 
@@ -2186,7 +2186,7 @@ mod tests {
         ctrl.write_reg(CTRL, CTRL_EN_SECURE, AliasOp::Set, MemAttrs::DEFAULT)
             .unwrap();
         let (other, _nor2) = board();
-        crate::dev::rp2::round_trip(&qmi, &other);
+        crate::round_trip(&qmi, &other);
         assert_eq!(xip(&other, 0, 0x03ff_c000), Ok(0x1234_5678));
         // A warm reset keeps the tag memory; flash_flush_cache does not.
         Device::reset(&qmi, ResetKind::Warm);
@@ -2300,7 +2300,7 @@ mod tests {
     #[cfg(feature = "dev-psram-qspi")]
     #[test]
     fn a_psram_on_chip_select_1_is_written_through_its_window() {
-        use crate::dev::psram::Psram;
+        use rsemu_dev_storage::psram::Psram;
 
         let (qmi, _nor) = board();
         let ram = Psram::new(&Props::new().with("size", Value::Uint(1024 * 1024))).unwrap();
@@ -2362,7 +2362,7 @@ mod tests {
 
     #[test]
     fn the_dma_requests_follow_the_fifos() {
-        use crate::dev::rp2::clksrc::testing::watch;
+        use crate::clksrc::testing::watch;
         let (qmi, _nor) = board();
         let (_ws, stream) = watch(&qmi, DREQ_PINS[0]);
         let (_wt, tx) = watch(&qmi, DREQ_PINS[1]);
@@ -2400,8 +2400,8 @@ mod tests {
 
     #[test]
     fn xip_direct_is_the_flash_as_read_only_memory() {
-        use crate::core::space::AddressSpace;
-        use crate::core::value::Width;
+        use rsemu_core::space::AddressSpace;
+        use rsemu_core::value::Width;
 
         let (qmi, _nor) = board();
         let space = AddressSpace::new("mem", 32);
@@ -2455,14 +2455,14 @@ machine "rp2350-flash" {
 
     #[test]
     fn a_board_file_puts_the_flash_path_together() {
-        use crate::core::value::Width;
+        use rsemu_core::value::Width;
 
         let image: Vec<u8> = (0..0x2000u32).map(pattern).collect();
-        let options = crate::machine::BuildOptions::new()
+        let options = rsemu_core::machine::BuildOptions::new()
             .with_bindings(family().bindings().clone())
             .with_classes(family().classes().clone())
             .with_media("firmware", image);
-        let machine = match crate::machine::build(
+        let machine = match rsemu_core::machine::build(
             "rp2350-flash.machine",
             BOARD,
             family().registry(),
@@ -2544,21 +2544,21 @@ machine "rp2350-xip-mapped" {
     const UNTRANSLATED: u64 = 0x1c00_0000;
 
     struct Mapped {
-        machine: crate::machine::Machine,
-        space: Arc<crate::core::space::AddressSpace>,
+        machine: rsemu_core::machine::Machine,
+        space: Arc<rsemu_core::space::AddressSpace>,
     }
 
     impl Mapped {
         fn new(size: &str, threading: &str) -> Mapped {
             let image: Vec<u8> = (0..0x1_0000u32).map(pattern).collect();
-            let options = crate::machine::BuildOptions::new()
+            let options = rsemu_core::machine::BuildOptions::new()
                 .with_bindings(family().bindings().clone())
                 .with_classes(family().classes().clone())
                 .with_media("firmware", image);
             let source = MAPPING_BOARD
                 .replace("@SIZE@", size)
                 .replace("@THREADING@", threading);
-            let machine = match crate::machine::build(
+            let machine = match rsemu_core::machine::build(
                 "rp2350-xip-mapped.machine",
                 &source,
                 family().registry(),
@@ -2574,7 +2574,7 @@ machine "rp2350-xip-mapped" {
         /// A register write as firmware makes it, and the moment with
         /// nothing in flight that a processor's stop would have provided.
         fn set(&mut self, addr: u64, value: u32) {
-            use crate::core::value::Width;
+            use rsemu_core::value::Width;
             self.space
                 .write(addr, Width::U32, u64::from(value), MemAttrs::DEFAULT)
                 .expect("a register");
@@ -2583,12 +2583,12 @@ machine "rp2350-xip-mapped" {
 
         fn settle(&mut self) {
             self.machine
-                .run_for(crate::core::clock::GlobalTime::from_nanos(1_000))
+                .run_for(rsemu_core::clock::GlobalTime::from_nanos(1_000))
                 .expect("it runs");
         }
 
         fn get(&self, addr: u64) -> ::core::result::Result<u32, BusError> {
-            use crate::core::value::Width;
+            use rsemu_core::value::Width;
             self.space
                 .read(addr, Width::U32, MemAttrs::DEFAULT)
                 .map(|v| v as u32)
@@ -2668,7 +2668,7 @@ machine "rp2350-xip-mapped" {
 
     #[test]
     fn a_device_with_no_scheduler_maps_nothing() {
-        use crate::core::space::AddressSpace;
+        use rsemu_core::space::AddressSpace;
 
         // A space, but nothing that could end a round at a register write:
         // a stale mapping would have nowhere to be dropped.
@@ -2702,7 +2702,7 @@ machine "rp2350-xip-mapped" {
         assert!(!b.plain(0x1800_0000), "the maintenance window is not memory");
 
         // A store is the window's to drop, mapped or not.
-        use crate::core::value::Width;
+        use rsemu_core::value::Width;
         b.space
             .write(CACHED + 0x100, Width::U32, 0, MemAttrs::DEFAULT)
             .expect("dropped, not refused");
@@ -2836,7 +2836,7 @@ machine "rp2350-xip-mapped" {
         }
 
         let (restored, _other) = board();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         // One lock at a time: all are DEVICE rank.
         let direct = saved.shared.direct.lock().clone();
         assert_eq!(direct, *restored.shared.direct.lock());

@@ -2,7 +2,7 @@
 //!
 //! `MAIN_CTRL.HOST_NDEVICE` turns the block round: the device side leaves the
 //! bus and the controller becomes the host of its socket — the same port of
-//! the same [`UsbBus`](crate::bus::usb::UsbBus), where a machine file puts
+//! the same [`UsbBus`](rsemu_bus::usb::UsbBus), where a machine file puts
 //! whatever is plugged into the board:
 //!
 //! ```text
@@ -81,9 +81,9 @@
 use alloc::boxed::Box;
 use alloc::format;
 
-use crate::bus::usb::{Completion, DataPid, DeviceAddress, SetupPacket, Speed, Status};
-use crate::core::error::{Error, Result};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_bus::usb::{Completion, DataPid, DeviceAddress, SetupPacket, Speed, Status};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
 
 use super::{
     BUF_AVAIL, BUF_CTRL_BASE, BUF_FULL, BUF_LAST, BUF_LEN, BUF_PID, BUF_STALL, EP_CTRL_BASE,

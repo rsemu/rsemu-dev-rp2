@@ -96,7 +96,7 @@
 //! ## Keeping what was programmed
 //!
 //! As `flash.spinor`, and through the same seam
-//! ([`dev::medium`](crate::dev::medium)). With nothing given, fuses blown by
+//! ([`rsemu_core::dev::medium`]). With nothing given, fuses blown by
 //! firmware live in the session and its snapshots only. `drive = "otp"`
 //! names the slot a host medium is looked for under, which is what
 //! `rsemu run … --drive otp=otp.bin` installs (and what a test installs with
@@ -150,19 +150,19 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::dev::medium::{self, Medium};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::rand::{Stream, derive_seed};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::wire::{Level, WireSource};
-use crate::dev::rp2::resetin::{RESTART_PIN, Strobed, Strobes};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::machine::Instance;
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::dev::medium::{self, Medium};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::rand::{Stream, derive_seed};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::wire::{Level, WireSource};
+use crate::resetin::{RESTART_PIN, Strobed, Strobes};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
 
 const CLASS_NAME: &str = "rp.otp";
 const STATE_VERSION: u32 = 1;
@@ -1031,7 +1031,7 @@ impl Otp {
         let gpios = r.or_range("gpios", 30u64, 0..=0xffff)?;
         let image = r
             .optional_media("image")?
-            .map(crate::core::props::Media::to_bytes);
+            .map(rsemu_core::props::Media::to_bytes);
         let slot = r.optional_str("drive")?;
         let trustzone = r.or("trustzone", false)?;
         let riscv = r.or_enum("arch", "arm", ARCHES)? == "riscv";
@@ -1311,8 +1311,8 @@ impl Device for Otp {
     fn sink(
         &self,
         port: &str,
-        sources: &[crate::core::wire::WireId],
-    ) -> Option<crate::core::device::SinkPin> {
+        sources: &[rsemu_core::wire::WireId],
+    ) -> Option<rsemu_core::device::SinkPin> {
         (port == RESTART_PIN).then(|| self.shared.strobes.sink(&self.shared, 0, sources))
     }
 
@@ -1406,7 +1406,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1415,7 +1415,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Otp::new(props)?)))
 }
 
@@ -1423,7 +1423,7 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 #[must_use]
 pub fn schemas() -> Vec<ClassSchema> {
     let mut schema = ClassSchema::new(CLASS_NAME)
-        .port(RESTART_PIN, crate::machine::validate::PortDir::In)
+        .port(RESTART_PIN, rsemu_core::machine::validate::PortDir::In)
         .prop(PropSchema::new("seed", ValueKind::Uint))
         .prop(PropSchema::new("gpios", ValueKind::Uint))
         .prop(PropSchema::new("image", ValueKind::Media))

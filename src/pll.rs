@@ -53,21 +53,21 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::clock::Rational;
-use crate::core::device::{
+use rsemu_core::clock::Rational;
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{BusError, Result};
-use crate::core::props::Props;
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::wire::{WireId, WireSource};
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::dev::rp2::clksrc::{self, ClockSource, IRQ_PIN, IrqOut, STOPPED};
-use crate::machine::Instance;
-use crate::machine::validate::{ClassSchema, PortDir};
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::props::Props;
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::wire::{WireId, WireSource};
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::resetin::{self, ResetInput, Resettable};
+use crate::clksrc::{self, ClockSource, IRQ_PIN, IrqOut, STOPPED};
+use rsemu_core::machine::Instance;
+use rsemu_core::machine::validate::{ClassSchema, PortDir};
 
 const CLASS_NAME: &str = "rp.pll";
 /// 2: the chunk begins with whether the block is held in reset
@@ -244,7 +244,7 @@ impl Pll {
     ///
     /// # Errors
     ///
-    /// [`Error::Property`](crate::core::error::Error::Property) if a property
+    /// [`Error::Property`](rsemu_core::error::Error::Property) if a property
     /// was given: this class takes none.
     pub fn new(props: &Props) -> Result<Pll> {
         props.reader().finish()?;
@@ -360,7 +360,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -369,7 +369,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Pll::new(props)?)))
 }
 
@@ -388,7 +388,7 @@ pub fn schemas() -> Vec<ClassSchema> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::dev::rp2::clksrc::testing::watch_irq;
+    use crate::clksrc::testing::watch_irq;
 
     fn read(dev: &Pll, offset: u64) -> u32 {
         dev.regs.read_reg(offset, MemAttrs::DEFAULT).unwrap()
@@ -475,7 +475,7 @@ pub(crate) mod tests {
         sdk_pll_init(&saved, 1, 125, 5, 2);
         write(&saved, INTE, 1, AliasOp::Write);
         let restored = Pll::default();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::POWER_ON);
@@ -494,7 +494,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_resets_line_powers_the_pll_down_and_stops_its_output() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let pll = Pll::default();
         let (_wire, irq) = watch_irq(&pll);

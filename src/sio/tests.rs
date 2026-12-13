@@ -1,10 +1,10 @@
 use super::*;
-use crate::core::space::RegionKind;
-use crate::core::wire::Pull;
-use crate::dev::rp2::alias::RegBlock;
-use crate::dev::rp2::pins::testkit::{probe, resolved_net};
-use crate::dev::rp2::pins::{IoBank, PAD_IE, PAD_ISO, PAD_OD, PAD_PDE, PAD_PUE};
-use crate::dev::rp2::{io_bank0, io_qspi, pads};
+use rsemu_core::space::RegionKind;
+use rsemu_core::wire::Pull;
+use crate::alias::RegBlock;
+use crate::pins::testkit::{probe, resolved_net};
+use crate::pins::{IoBank, PAD_IE, PAD_ISO, PAD_OD, PAD_PDE, PAD_PUE};
+use crate::{io_bank0, io_qspi, pads};
 
 /// What firmware on a core presents in Secure, privileged state.
 const SP: MemAttrs = MemAttrs::DEFAULT.with_secure(true).with_privileged(true);
@@ -236,7 +236,7 @@ fn an_input_reads_what_drives_it_and_a_pull_up_reads_one() {
     assert!(!sdk.gpio_get(15), "reset: pulled down");
     sdk.gpio_pull_up(15);
     assert!(sdk.gpio_get(15), "floating, pulled up");
-    button.drive(crate::core::wire::Drive::Low);
+    button.drive(rsemu_core::wire::Drive::Low);
     assert!(!sdk.gpio_get(15), "pressed");
     button.release();
     assert!(sdk.gpio_get(15));
@@ -691,7 +691,7 @@ fn a_snapshot_round_trips_to_identical_state() {
     busy(&saved);
     let restored = sio();
     let bell = probe(&restored, "bell_irq0");
-    crate::dev::rp2::round_trip(&saved, &restored);
+    crate::round_trip(&saved, &restored);
     // One lock at a time: both are DEVICE rank.
     let before = saved.regs.inner.lock().state;
     assert_eq!(before, restored.regs.inner.lock().state);
@@ -709,16 +709,16 @@ fn a_snapshot_round_trips_to_identical_state() {
 
 #[test]
 fn the_class_validates_its_properties() {
-    use crate::core::props::Value;
+    use rsemu_core::props::Value;
     assert!(Sio::new(&Props::new()).is_ok());
     let one = Props::new().with(
         "processors",
-        Value::List(vec![Value::Link(crate::core::props::Link::new("cpu0").unwrap())]),
+        Value::List(vec![Value::Link(rsemu_core::props::Link::new("cpu0").unwrap())]),
     );
     assert!(Sio::new(&one).is_err(), "an RP2350 has two cores");
     assert!(Sio::new(&Props::new().with("cpus", 2u64)).is_err());
-    let mut registry = crate::core::Registry::new();
-    crate::dev::rp2::register_classes(&mut registry).unwrap();
+    let mut registry = rsemu_core::Registry::new();
+    crate::register_classes(&mut registry).unwrap();
     let dev = registry.create("rp.sio", &Props::new()).unwrap();
     assert_eq!(dev.class().name, "rp.sio");
     assert!(dev.region("regs").is_some());

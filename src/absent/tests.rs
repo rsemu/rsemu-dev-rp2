@@ -1,5 +1,5 @@
     use super::*;
-    use crate::core::space::MemOps;
+    use rsemu_core::space::MemOps;
 
     #[test]
     fn it_reads_zero_through_every_alias_whatever_was_written() {
@@ -14,5 +14,5 @@
 
     #[test]
     fn a_snapshot_round_trips() {
-        crate::dev::rp2::round_trip(&Absent::default(), &Absent::default());
+        crate::round_trip(&Absent::default(), &Absent::default());
     }

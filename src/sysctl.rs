@@ -71,7 +71,7 @@
 //! That is what happens here when the object is given the address space the
 //! peripherals are mapped in (`space = mem`, with a `clock`): each bus
 //! access register becomes the [`Masters`] of the mappings at its
-//! destination's addresses ([`TopologyGuard::admit`](crate::core::space::TopologyGuard::admit)), so the space itself
+//! destination's addresses ([`TopologyGuard::admit`](rsemu_core::space::TopologyGuard::admit)), so the space itself
 //! refuses the access, on the path every device access takes already. A
 //! peripheral model knows nothing of it.
 //!
@@ -202,24 +202,24 @@ use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::LazyHandle;
-use crate::core::space::{
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::LazyHandle;
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, Mapping, MappingId, Masters, MemAttrs, MemOps, MemResult,
     RamStore, Region, RegionKind, RegionRef, RequesterId,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::WireId;
-use crate::dev::rp2::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::dma::{DREQ_SECURITY, DreqSecurity};
-use crate::dev::rp2::pins::{MAX_PINS, PIN_BANK, PinBank, table};
-use crate::dev::rp2::resets::{NsAccess, RESETS_NS};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable, Strobed, Strobes};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
-use crate::machine::{BindCtx, Instance};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::WireId;
+use crate::alias::{Aliased, AliasOp, BLOCK_BYTES, RegBlock};
+use crate::dma::{DREQ_SECURITY, DreqSecurity};
+use crate::pins::{MAX_PINS, PIN_BANK, PinBank, table};
+use crate::resets::{NsAccess, RESETS_NS};
+use crate::resetin::{self, ResetInput, Resettable, Strobed, Strobes};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::machine::{BindCtx, Instance};
 
 /// 2: the chunk begins with whether the block is held in reset
 /// ([`ResetInput::save`](super::resetin::ResetInput::save)).
@@ -1055,7 +1055,7 @@ impl Registers {
     /// others. Memory behind a filter is not host memory, so code filtering
     /// a bank pays for each access to that bank.
     fn apply_sram(
-        topo: &mut crate::core::space::TopologyGuard<'_>,
+        topo: &mut rsemu_core::space::TopologyGuard<'_>,
         wanted: &[Masters; 10],
         overlays: Vec<MappingId>,
     ) -> Vec<MappingId> {
@@ -1458,7 +1458,7 @@ impl Device for Sysctl {
         // lets an event this block takes on in the middle of one end the
         // round of the processor whose write it was: on a board whose two
         // cores share a crystal nothing else places the event at its writer
-        // (`core::sched`, `LazySlot::places_writes_for`).
+        // (`rsemu_core::sched`, `LazySlot::places_writes_for`).
         handle.read_at_readers();
         self.regs.filters.lock().handle = Some(handle);
         self.regs.refresh(None);
@@ -1633,7 +1633,7 @@ pub static GLITCH_DETECTOR: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed one of the names.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     for class in [&ACCESSCTRL, &BUSCTRL, &TBMAN, &GLITCH_DETECTOR] {
         registry.add(class)?;
     }
@@ -1645,7 +1645,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If one of the classes is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(ACCESSCTRL.name, |props| {
         Ok(Arc::new(Sysctl::new(Kind::Accessctrl, props)?))
     })?;

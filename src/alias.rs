@@ -39,8 +39,8 @@
 use ::core::fmt;
 use alloc::sync::Arc;
 
-use crate::core::error::BusError;
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult};
+use rsemu_core::error::BusError;
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult};
 
 /// How many bytes one alias decodes.
 pub const ALIAS_BYTES: u64 = 0x1000;
@@ -129,7 +129,7 @@ pub trait RegBlock: fmt::Debug + Send + Sync {
 }
 
 /// A [`RegBlock`] behind the four aliases and the narrow-access rules: what a
-/// block hands [`Region::io`](crate::core::space::Region::io), sized
+/// block hands [`Region::io`](rsemu_core::space::Region::io), sized
 /// [`BLOCK_BYTES`].
 pub struct Aliased<T: RegBlock>(pub Arc<T>);
 

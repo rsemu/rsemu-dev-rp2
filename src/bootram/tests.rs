@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::space::{AddressSpace, Perms};
-    use crate::core::value::Width;
+    use rsemu_core::space::{AddressSpace, Perms};
+    use rsemu_core::value::Width;
 
     const BASE: u64 = 0x400e_0000;
 
@@ -108,7 +108,7 @@
         wr(&space, BASE + 0x800, Width::U32, 5);
         assert_eq!(rd(&space, BASE + 0x80c, Width::U32), 1);
         let (restored, other) = machine();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         assert_eq!(rd(&other, BASE + 0x3fc, Width::U32), 0xcafe_f00d);
         // One lock at a time: both are DEVICE rank.
         let before = *saved.regs.state.lock();

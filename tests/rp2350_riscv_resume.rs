@@ -16,7 +16,7 @@
 //! device *derives* on load, what the scheduler and the clock forest keep on
 //! a device's behalf — and a restored machine whose snapshot is byte for byte
 //! the saved one can still be a different machine a millisecond later. The
-//! board's two worst cases were exactly that (`core::clock`,
+//! board's two worst cases were exactly that (`rsemu_core::clock`,
 //! `a_restore_keeps_the_unit_of_a_tree_re_rated_and_put_back` and its
 //! neighbours). So this file asks the only question that settles it: run the
 //! real boot ROM and real pico-sdk firmware, stop *everywhere*, restore, and

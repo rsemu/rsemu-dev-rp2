@@ -1,5 +1,5 @@
 //! What ten seconds of an `rp2350a` cost the host, by what its firmware is
-//! doing — and whether idle skipping (`core::idle`, the `idle-skip` property
+//! doing — and whether idle skipping (`rsemu_core::idle`, the `idle-skip` property
 //! of `cpu.arm.v7m`) changed anything but that cost.
 //!
 //! `benches/board_realtime.rs` times the STM32 boards under firmware it
@@ -48,7 +48,7 @@
 //!
 //! `--interleave <cycles>` sets both cores' `interleave` property whatever
 //! the machine file says — zero uncouples them — which is how the cost of
-//! coupling, and of a slice, is measured (`core::sched::TickCursor::couple`).
+//! coupling, and of a slice, is measured (`rsemu_core::sched::TickCursor::couple`).
 //! It changes what the firmware sees, so hashes are comparable only between
 //! runs at one setting.
 //!

@@ -2,8 +2,8 @@
 
 use super::*;
 
-use crate::core::space::MemOps;
-use crate::dev::rp2::tickin::probe::watch;
+use rsemu_core::space::MemOps;
+use crate::tickin::probe::watch;
 
 const SET: u64 = 0x2000;
 const CLR: u64 = 0x3000;
@@ -809,7 +809,7 @@ fn a_snapshot_round_trips_mid_stream() {
     wf(&dev, FIFO, 2);
     let restored = Hstx::default();
     let (_w2, dreq) = watch(&restored, DREQ_PIN);
-    crate::dev::rp2::round_trip(&dev, &restored);
+    crate::round_trip(&dev, &restored);
     assert_eq!(state(&restored), state(&dev));
     assert_eq!(dreq.is_high(), state(&dev).requesting);
     assert_eq!(
@@ -824,7 +824,7 @@ fn a_snapshot_round_trips_mid_stream() {
 
 #[test]
 fn the_resets_line_restores_the_registers_and_empties_the_fifo() {
-    use crate::dev::rp2::resetin::testkit as line;
+    use crate::resetin::testkit as line;
 
     let dev = Hstx::default();
     let tape = Tape::on(&dev);
@@ -857,8 +857,8 @@ fn the_resets_line_restores_the_registers_and_empties_the_fifo() {
 
 #[test]
 fn the_outputs_are_on_gpio_12_to_19_under_function_0() {
-    use crate::dev::rp2::pins::PinBank;
-    use crate::dev::rp2::pins::testkit::mux;
+    use crate::pins::PinBank;
+    use crate::pins::testkit::mux;
 
     let bank = PinBank::bank0(30);
     let dev = Hstx::default();
@@ -896,8 +896,8 @@ fn the_outputs_are_on_gpio_12_to_19_under_function_0() {
 
 #[test]
 fn a_restored_stream_is_still_what_a_read_of_its_pins_asks() {
-    use crate::dev::rp2::pins::PinBank;
-    use crate::dev::rp2::pins::testkit::mux;
+    use crate::pins::PinBank;
+    use crate::pins::testkit::mux;
 
     let board = || {
         let bank = PinBank::bank0(30);
@@ -916,7 +916,7 @@ fn a_restored_stream_is_still_what_a_read_of_its_pins_asks() {
     // one that was saved: whether the outputs are a waveform is derived,
     // and nobody writes a register to say so again.
     let (other, restored) = board();
-    crate::dev::rp2::round_trip(&dev, &restored);
+    crate::round_trip(&dev, &restored);
     for dev in [&dev, &restored] {
         push(dev, 0b11_0000_0001);
         run(dev, 1);

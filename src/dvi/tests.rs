@@ -1,5 +1,5 @@
     use super::*;
-    use crate::dev::rp2::hstx::{TMDS_CONTROL, tmds_encode};
+    use crate::hstx::{TMDS_CONTROL, tmds_encode};
 
     /// The crossbar of pico-examples' `dvi_out_hstx_encoder`.
     fn layout() -> Layout {
@@ -157,7 +157,7 @@
         dev.picture.stream(&layout(), &third[..third.len() - 5]);
 
         let restored = monitor();
-        crate::dev::rp2::round_trip(&dev, &restored);
+        crate::round_trip(&dev, &restored);
         assert_eq!(restored.generation(), dev.generation());
         assert_eq!(rows(&restored), rows(&dev));
         assert_eq!(restored.timing(), dev.timing());
@@ -181,5 +181,5 @@
         let off = DviSink::new(&Props::new().with("enabled", false)).unwrap();
         assert_eq!(off.geometry(), (0, 0));
         let off2 = DviSink::new(&Props::new().with("enabled", false)).unwrap();
-        crate::dev::rp2::round_trip(&off, &off2);
+        crate::round_trip(&off, &off2);
     }

@@ -1,7 +1,7 @@
     use super::*;
-    use crate::bus::i2c::{Ack, Address, Direction, I2cSlave};
-    use crate::dev::dw_apb_i2c::*;
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_bus::i2c::{Ack, Address, Direction, I2cSlave};
+    use rsemu_dev_platform::dw_apb_i2c::*;
+    use crate::tickin::probe::watch;
 
     const XOR: u64 = 0x1000;
     const SET: u64 = 0x2000;
@@ -345,9 +345,9 @@
         assert_eq!(rd(&dev, IC_STATUS), STATUS_TFE | STATUS_TFNF);
     }
 
-    use crate::dev::rp2::io_bank0;
-    use crate::dev::rp2::pins::IoBank;
-    use crate::dev::rp2::pins::testkit::{A, mux, pull_up};
+    use crate::io_bank0;
+    use crate::pins::IoBank;
+    use crate::pins::testkit::{A, mux, pull_up};
 
     /// I2C0 on a bank: SDA on GP4, SCL on GP5. `target` says whether the bus
     /// has a part on it.
@@ -410,7 +410,7 @@
         rd(&dev, IC_DATA_CMD);
         assert!(read_one(&dev));
         // With its input buffer off a pin is not listened to.
-        bank.pad_write(5, AliasOp::Clear, crate::dev::rp2::pins::PAD_IE);
+        bank.pad_write(5, AliasOp::Clear, crate::pins::PAD_IE);
         assert!(!read_one(&dev));
     }
 
@@ -441,7 +441,7 @@
         let (saved, _io) = on_pins(true);
         assert!(!read_one(&saved));
         let (restored, io) = on_pins(true);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         assert_eq!(rd(&restored, IC_TXFLR), 1);
         // The restored controller is still listening for the line.
         mux(io.bank(), 4, FUNCSEL_I2C);
@@ -762,7 +762,7 @@
         // The restored controller sits on the same bus: the fabric and the
         // target are not this device's to save.
         let restored = I2c::with_bus(Arc::clone(saved.bus()));
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = saved.shared.state.lock().clone();
         let after = restored.shared.state.lock().clone();
         assert_eq!(before, after, "identical state");
@@ -782,8 +782,8 @@
 
     // -- on the lines --------------------------------------------------------
 
-    use crate::core::wire::{Pull, Wire};
-    use crate::dev::rp2::pins::testkit::shared_net;
+    use rsemu_core::wire::{Pull, Wire};
+    use crate::pins::testkit::shared_net;
 
     const SLAVE: u8 = 0x17;
 
@@ -1147,7 +1147,7 @@
         both(&master, &slave, START + BYTE + BYTE / 2);
         for dev in [&master, &slave] {
             let restored = I2c::with_bus(Arc::new(I2cBus::new()));
-            crate::dev::rp2::round_trip(dev, &restored);
+            crate::round_trip(dev, &restored);
             let before = dev.shared.state.lock().clone();
             let after = restored.shared.state.lock().clone();
             assert_eq!(before, after);
@@ -1197,7 +1197,7 @@
 
     #[test]
     fn the_resets_line_stops_the_bus_and_restores_the_registers() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let (dev, regs) = board();
         let (_wi, irq) = watch(&dev, IRQ_PIN);
@@ -1456,7 +1456,7 @@
         bank.set_external(4, Some(false));
         both(&master, &slave, 2);
         let restored = I2c::with_bus(Arc::new(I2cBus::new()));
-        crate::dev::rp2::round_trip(&slave, &restored);
+        crate::round_trip(&slave, &restored);
         let before = slave.shared.state.lock().clone();
         assert_eq!(before, *restored.shared.state.lock());
         assert_eq!(rd(&slave, IC_RAW_INTR_STAT) & INT_START_DET, 0);
@@ -1521,7 +1521,7 @@
     #[test]
     fn the_qspi_banks_usb_pins_carry_i2c0() {
         let io = io_bank0::with_pins(30);
-        let qspi = crate::dev::rp2::io_qspi::build();
+        let qspi = crate::io_qspi::build();
         let (dev, _regs) = board();
         assert!(dev.attach(io.bank(), 0));
         assert!(dev.attach_qspi(qspi.bank(), 0));
@@ -1618,7 +1618,7 @@
         assert!(bank.pin_level(4), "SDA let go by the slave");
         assert_eq!(rd(&slave, IC_RAW_INTR_STAT) & INT_STOP_DET, 0, "no STOP");
         let restored = I2c::with_bus(Arc::new(I2cBus::new()));
-        crate::dev::rp2::round_trip(&master, &restored);
+        crate::round_trip(&master, &restored);
         let before = master.shared.state.lock().clone();
         assert_eq!(before, *restored.shared.state.lock());
 

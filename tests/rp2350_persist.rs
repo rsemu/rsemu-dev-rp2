@@ -4,7 +4,7 @@
 //! `rsemu run rp2350a --media firmware=app.bin` copies app.bin into the flash
 //! and never touches it again; what the firmware programs is in the session
 //! and its snapshots. `--drive firmware=flash.bin` and `--drive otp=otp.bin`
-//! make those files the parts (`dev::medium`, the seam every drive in the
+//! make those files the parts (`rsemu_core::dev::medium`, the seam every drive in the
 //! tree uses): read at construction, and written back by `Machine::flush`,
 //! which a run ends with. These tests are that, with a medium in memory
 //! standing in for the file.

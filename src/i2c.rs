@@ -5,8 +5,8 @@
 //! sixteen-entry FIFOs each way, and the mode in which **an empty TX FIFO
 //! holds the bus instead of ending the transfer** — a STOP happens only
 //! where a command asks for one. This is that block as a master on
-//! [`crate::bus::i2c`], behind the bus interposer the UARTs and SPIs share.
-//! The controller itself is `dev::dw_apb_i2c`, which the K210's
+//! [`rsemu_bus::i2c`], behind the bus interposer the UARTs and SPIs share.
+//! The controller itself is `rsemu_dev_platform::dw_apb_i2c`, which the K210's
 //! `k210.i2c` shares; this module is the RP2350 around it — the
 //! interposer, the pins and the `RESETS` line — and the reference
 //! description of how the controller behaves.
@@ -66,7 +66,7 @@
 //! The object's `clock` is clk_sys, which is what this block runs from. One
 //! SCL period is `HCNT + LCNT` of its ticks, taken from the standard-speed or
 //! fast-speed pair as `IC_CON.SPEED` selects, and a command costs what
-//! [`crate::bus::i2c`] prices its bus events at: a START, nine bit slots per
+//! [`rsemu_bus::i2c`] prices its bus events at: a START, nine bit slots per
 //! byte, a STOP. The link is transactional: **the bus events a command stands
 //! for are delivered to the targets at the moment it is popped, and what they
 //! answered — the received byte, `STOP_DET`, an abort — appears in the
@@ -331,7 +331,7 @@
 //! ("Disabling DW_apb_i2c", the `ic_en` signal, the introduction to
 //! "Registers and Field Descriptions"), the input filters, the dynamic
 //! `IC_TAR` update — with the datasheet winning where the two disagree
-//! (named where it happens); NXP UM10204 through [`crate::bus::i2c`]; pico-sdk
+//! (named where it happens); NXP UM10204 through [`rsemu_bus::i2c`]; pico-sdk
 //! `hardware/regs/i2c.h` and `hardware_i2c/i2c.c` (BSD-3-Clause) for reset
 //! values and for what firmware polls. No emulator source of any licence was
 //! consulted.
@@ -345,21 +345,21 @@ use alloc::vec::Vec;
 use ::core::fmt;
 use ::core::ops::Deref;
 
-use crate::bus::i2c::{I2cBus, buses};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::LazyHandle;
-use crate::core::space::{MemAttrs, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter};
-use crate::core::sync::{LockRank, Mutex, Ordering};
-use crate::core::wire::{WireId, WireSource};
-use crate::dev::dw_apb_i2c::{self as dw, Config, Engine};
-use crate::dev::rp2::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
-use crate::dev::rp2::pins::{FUNCSEL_I2C, PIN_BANK, PinBank, PinClient, PinFunction, table};
-use crate::dev::rp2::resetin::{self, ResetInput, Resettable};
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
-use crate::machine::{BindCtx, Instance};
+use rsemu_bus::i2c::{I2cBus, buses};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind, SinkPin};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::LazyHandle;
+use rsemu_core::space::{MemAttrs, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter};
+use rsemu_core::sync::{LockRank, Mutex, Ordering};
+use rsemu_core::wire::{WireId, WireSource};
+use rsemu_dev_platform::dw_apb_i2c::{self as dw, Config, Engine};
+use crate::alias::{AliasOp, Aliased, BLOCK_BYTES, RegBlock};
+use crate::pins::{FUNCSEL_I2C, PIN_BANK, PinBank, PinClient, PinFunction, table};
+use crate::resetin::{self, ResetInput, Resettable};
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::machine::{BindCtx, Instance};
 
 const CLASS_NAME: &str = "rp.i2c";
 
@@ -809,7 +809,7 @@ impl Device for I2c {
     }
 
     fn quiet_between_events(&self) -> bool {
-        // `core::sched::Scheduler::sync_lazy_devices` may pass it by.
+        // `rsemu_core::sched::Scheduler::sync_lazy_devices` may pass it by.
         // Between events the bus is idle and the outputs are re-driven
         // unchanged; a line that moves reaches it through `sync_marked`.
         true
@@ -894,7 +894,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -903,7 +903,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(I2c::new(props)?)))
 }
 

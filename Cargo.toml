@@ -55,7 +55,7 @@ rsemu-dev-usb = { version = "0.2", default-features = false, features = ["std", 
 # What ten seconds of an `rp2350a` cost the host under each shape of pico-sdk
 # firmware -- both cores asleep, sleeps beside a repeating timer, a 10 kHz
 # interrupt, a busy wait on the timer, one core computing flat out -- with
-# idle skipping (`core::idle`) off and on, and a check that the two runs end
+# idle skipping (`rsemu_core::idle`) off and on, and a check that the two runs end
 # in the same console output and state hash. Runs only when
 # `RSEMU_RP2350_DIR` names the fetched corpus (the boot ROM and the built
 # fixtures are not in the repository). `harness = false`: it is a program
@@ -88,7 +88,7 @@ dev-psram-qspi = ["rsemu-dev-storage", "rsemu-dev-storage/dev-psram-qspi", "rsem
 # XOR/SET/CLR register aliases every one of them decodes. From the RP2350
 # datasheet and pico-sdk's BSD-3-Clause register headers. `no_std + alloc`, no
 # `unsafe`, no dependencies. Pulls `dev-arm` for one type: an RP2350 UART is an
-# ARM PL011 behind a bus interposer, so `rp.uart` wraps `dev::arm::pl011`
+# ARM PL011 behind a bus interposer, so `rp.uart` wraps `rsemu_dev_platform::arm::pl011`
 # rather than carrying a second copy of it. Needs `bus-spi`: the QMI (`rp.qmi`)
 # is an SPI master, and the flash it executes from is whatever serial memory a
 # board puts on that bus (`dev-flash-spinor`, which a machine feature names);

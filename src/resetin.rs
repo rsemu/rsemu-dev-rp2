@@ -28,7 +28,7 @@
 //! thus this register is read as zero". The boot ROM writes a block it knows
 //! may be in reset and expects no fault (`varm_boot_path.c`, step 11: "If the
 //! pads registers are already in reset (e.g. first boot) then this operation
-//! should be harmless"). It is also what [`st` peripherals](crate::dev::stm32)
+//! should be harmless"). It is also what [`st` peripherals](https://docs.rs/rsemu-dev-stm32)
 //! do behind `RCC_xxRSTR`. [`Aliased`](super::alias::Aliased) applies it for
 //! every block that says it is held
 //! ([`RegBlock::held_in_reset`](super::alias::RegBlock::held_in_reset)), so a
@@ -78,12 +78,12 @@
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::SinkPin;
-use crate::core::error::Result;
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, LockRank, Mutex, Ordering};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink};
-use crate::machine::validate::{ClassSchema, PortDir};
+use rsemu_core::device::SinkPin;
+use rsemu_core::error::Result;
+use rsemu_core::machine::validate::{ClassSchema, PortDir};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink};
 
 /// The name of the reset input.
 pub const RESET_PIN: &str = "reset";
@@ -203,7 +203,7 @@ impl WireSink for ResetPin {
 
 /// The sink for `reset`, or `None` for any other port name.
 ///
-/// A device's [`Device::sink`](crate::core::device::Device::sink) offers this
+/// A device's [`Device::sink`](rsemu_core::device::Device::sink) offers this
 /// first and falls through to its own pins.
 #[must_use]
 pub fn sink<T>(owner: &Arc<T>, port: &str, sources: &[WireId]) -> Option<SinkPin>
@@ -348,7 +348,7 @@ impl WireSink for StrobePin {
 }
 
 /// Pulse an output: high, then low. Called with **no lock held**.
-pub fn pulse(out: &crate::core::wire::WireSource) {
+pub fn pulse(out: &rsemu_core::wire::WireSource) {
     out.set(Level::High);
     out.set(Level::Low);
 }
@@ -357,8 +357,8 @@ pub fn pulse(out: &crate::core::wire::WireSource) {
 #[cfg(test)]
 pub(crate) mod testkit {
     use super::*;
-    use crate::core::device::Device;
-    use crate::core::space::{MemAttrs, MemOps, RegionKind};
+    use rsemu_core::device::Device;
+    use rsemu_core::space::{MemAttrs, MemOps, RegionKind};
 
     /// The device's register block as the bus reaches it, held-in-reset rule
     /// included.
@@ -391,7 +391,7 @@ pub(crate) mod testkit {
     /// so nothing is popped or latched by the comparison.
     pub(crate) fn assert_reset_registers(dev: &dyn Device, fresh: &dyn Device) {
         let (a, b) = (bus(dev), bus(fresh));
-        for offset in (0..crate::dev::rp2::alias::ALIAS_BYTES).step_by(4) {
+        for offset in (0..crate::alias::ALIAS_BYTES).step_by(4) {
             let (mut x, mut y) = ([0u8; 4], [0u8; 4]);
             a.read(offset, &mut x, MemAttrs::DEBUG)
                 .expect("a debug read");

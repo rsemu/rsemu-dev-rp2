@@ -69,12 +69,12 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{DeviceClass, PropertySpec};
-use crate::core::error::Result;
-use crate::core::props::{Props, ValueKind};
-use crate::dev::rp2::pins::{IoBank, MAX_PINS, PinBank, PinNames, boxed};
-use crate::dev::rp2::resetin;
-use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+use rsemu_core::device::{DeviceClass, PropertySpec};
+use rsemu_core::error::Result;
+use rsemu_core::props::{Props, ValueKind};
+use crate::pins::{IoBank, MAX_PINS, PinBank, PinNames, boxed};
+use crate::resetin;
+use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
 
 const CLASS_NAME: &str = "rp.io-bank0";
 /// 2: the chunk begins with whether the block is held in reset
@@ -94,7 +94,7 @@ pub const RP2350A_PINS: usize = 30;
 ///
 /// # Errors
 ///
-/// [`Error::Property`](crate::core::error::Error::Property) for a `pins`
+/// [`Error::Property`](rsemu_core::error::Error::Property) for a `pins`
 /// outside 1–48 or a property this class does not know.
 pub fn new(props: &Props) -> Result<IoBank> {
     let mut r = props.reader();
@@ -128,7 +128,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -137,7 +137,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(new(props)?)))
 }
 
@@ -152,6 +152,6 @@ pub fn schemas() -> Vec<ClassSchema> {
             .port_bank("gpio", PortDir::InOut, MAX_PINS as u32)
             .port_bank("irq", PortDir::Out, 2)
             .port_bank("irq_ns", PortDir::Out, 2)
-            .port(crate::dev::rp2::pins::DORMANT_WAKE_PIN, PortDir::Out),
+            .port(crate::pins::DORMANT_WAKE_PIN, PortDir::Out),
     )]
 }

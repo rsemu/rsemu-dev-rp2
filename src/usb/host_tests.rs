@@ -2,9 +2,9 @@
 //! device that records what reached it.
 
 use super::*;
-use crate::bus::usb::host::get_descriptor;
-use crate::dev::rp2::resetin::testkit;
-use crate::dev::rp2::tickin::probe::watch;
+use rsemu_bus::usb::host::get_descriptor;
+use crate::resetin::testkit;
+use crate::tickin::probe::watch;
 
 const SET: u64 = 0x2000;
 
@@ -630,7 +630,7 @@ fn leaving_host_mode_stops_everything_and_frees_the_socket() {
     // The same when `clk_usb` stops under a running host: time stands still.
     let dev = host_with(&toy);
     assert_eq!(Device::next_event_tick(&dev), Some(FRAME_TICKS));
-    let clocks = crate::dev::rp2::clocks::Clocks::new(&Props::new()).unwrap();
+    let clocks = crate::clocks::Clocks::new(&Props::new()).unwrap();
     dev.connect_clocks(clocks.rates());
     Device::advance_to(&dev, 10 * FRAME_TICKS);
     assert!(toy.log.lock().sofs.is_empty());
@@ -651,7 +651,7 @@ fn a_snapshot_round_trips_with_a_host_transfer_in_flight() {
     send_setup(&saved, 5, request);
 
     let restored = host_with(&Toy::new(Speed::Full, 5));
-    crate::dev::rp2::round_trip(&saved, &restored);
+    crate::round_trip(&saved, &restored);
     let before = saved.regs.state.lock().clone();
     assert_eq!(before, *restored.regs.state.lock());
     assert_ne!(before.host, host::HostState::idle());

@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::sync::{AtomicU32, Ordering};
+use rsemu_core::sync::{AtomicU32, Ordering};
 
 #[derive(Default)]
 struct Count(AtomicU32);

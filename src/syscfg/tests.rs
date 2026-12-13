@@ -1,5 +1,5 @@
     use super::*;
-    use crate::core::space::MemOps;
+    use rsemu_core::space::MemOps;
 
     fn read(dev: &Syscfg, offset: u64) -> u32 {
         dev.regs.read_reg(offset, MemAttrs::DEFAULT).unwrap()
@@ -40,7 +40,7 @@
 
     #[test]
     fn the_resets_line_restores_the_reset_values_and_holds_the_block_deaf() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let dev = Syscfg::default();
         write(&dev, 0x14, 0x5a);
@@ -75,7 +75,7 @@
         write(&saved, 0x10, 0x0155);
         write(&saved, 0x0c, 0x8);
         let restored = Syscfg::default();
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.words.lock();
         assert_eq!(before, *restored.regs.words.lock());
         assert_ne!(before, power_on());

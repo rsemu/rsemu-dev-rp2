@@ -1,7 +1,7 @@
     use super::*;
-    use crate::core::space::MemOps;
-    use crate::dev::rp2::pins::FUNCSEL_NULL;
-    use crate::dev::rp2::resetin::testkit as line;
+    use rsemu_core::space::MemOps;
+    use crate::pins::FUNCSEL_NULL;
+    use crate::resetin::testkit as line;
 
     #[test]
     fn the_resets_line_reaches_busctrl_and_tbman_and_no_other_kind() {
@@ -307,7 +307,7 @@
                 write(&saved, AC_GPIO_NSMASK0, 0xdead_beef);
             }
             let restored = Sysctl::with_kind(kind);
-            crate::dev::rp2::round_trip(&saved, &restored);
+            crate::round_trip(&saved, &restored);
             let before = *saved.regs.words.lock();
             assert_eq!(before, *restored.regs.words.lock(), "{kind:?}");
             if kind != Kind::Tbman {
@@ -320,8 +320,8 @@
 
     // -- the bus filters -----------------------------------------------------
 
-    use crate::core::space::AccessConstraints;
-    use crate::core::value::Width;
+    use rsemu_core::space::AccessConstraints;
+    use rsemu_core::value::Width;
 
     const UART0: u64 = 0x4007_0000;
     const TIMER0: u64 = 0x400b_0000;
@@ -370,7 +370,7 @@
 
     /// [`board`], with whatever `more` maps beside the peripherals mapped
     /// before ACCESSCTRL is given the space, as a machine file has it.
-    fn board_with(more: impl FnOnce(&mut crate::core::space::TopologyGuard<'_>)) -> Board {
+    fn board_with(more: impl FnOnce(&mut rsemu_core::space::TopologyGuard<'_>)) -> Board {
         let space = Arc::new(AddressSpace::new("mem", 32));
         let dev = Sysctl::enforcing();
         let uart = Arc::new(Port::default());
@@ -584,7 +584,7 @@
         saved.set(AC_UART0, 0xff);
         saved.set(AC_POWMAN, 0xff);
         let restored = board();
-        crate::dev::rp2::round_trip(&saved.dev, &restored.dev);
+        crate::round_trip(&saved.dev, &restored.dev);
         assert_eq!(restored.states(UART0), [true; 4]);
         assert_eq!(restored.states(POWMAN), [true; 4]);
 
@@ -682,7 +682,7 @@
         // The same store behind it.
         assert_eq!(b.space.read(SRAM + 0x4_0014, Width::U32, SP), Ok(0x1234_5678));
         b.space.write(SRAM + 0x4_0010, Width::U32, 0xabcd, NSU).unwrap();
-        assert_eq!(store.read_value(0x4_0010, Width::U32, crate::core::Endian::Little), Ok(0xabcd));
+        assert_eq!(store.read_value(0x4_0010, Width::U32, rsemu_core::Endian::Little), Ok(0xabcd));
         // A doubleword across the bank boundary asks both banks.
         assert!(b.space.read(SRAM + 0x4_0010, Width::U64, NSP).is_err());
         assert!(b.space.read(SRAM + 0x4_0010, Width::U64, SP).is_ok());
@@ -725,13 +725,13 @@
     /// function on a Non-secure pin, and `RESETS` follows the filters.
     #[test]
     fn a_secure_peripheral_is_the_null_function_on_a_non_secure_pin() {
-        use crate::dev::rp2::alias::RegBlock;
-        use crate::dev::rp2::resets::{RESETS_NS, Resets};
+        use crate::alias::RegBlock;
+        use crate::resets::{RESETS_NS, Resets};
         let b = board();
         let (bank0, qspi) = (PinBank::bank0(30), PinBank::qspi());
         assert!(b.dev.attach_banks(Arc::clone(&bank0), Arc::clone(&qspi)));
         let resets = Resets::default();
-        let Some(crate::core::device::Export::Opaque(ns)) = resets.export(RESETS_NS) else {
+        let Some(rsemu_core::device::Export::Opaque(ns)) = resets.export(RESETS_NS) else {
             panic!("the reset controller publishes its Non-secure view")
         };
         b.dev.attach_resets(ns.downcast::<NsAccess>().unwrap());
@@ -781,7 +781,7 @@
     }
 
     /// The register block behind `rp.resets`' region.
-    fn resets_ops(resets: &crate::dev::rp2::resets::Resets) -> Arc<dyn MemOps> {
+    fn resets_ops(resets: &crate::resets::Resets) -> Arc<dyn MemOps> {
         let region = resets.region("").unwrap();
         let RegionKind::Io(ops) = region.kind() else {
             unreachable!("a register block")

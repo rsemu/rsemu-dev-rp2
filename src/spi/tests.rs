@@ -1,6 +1,6 @@
     use super::*;
-    use crate::bus::spi::{Format, SpiSlave};
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_bus::spi::{Format, SpiSlave};
+    use crate::tickin::probe::watch;
 
     const XOR: u64 = 0x1000;
     const SET: u64 = 0x2000;
@@ -94,7 +94,7 @@
     const FRAME: u64 = 48;
 
     fn select(dev: &Spi, index: u32, low: bool) -> SinkPin {
-        let id = crate::core::wire::WireIdAllocator::new().alloc();
+        let id = rsemu_core::wire::WireIdAllocator::new().alloc();
         let pin = Device::sink(dev, &format!("csn{index}"), &[id]).unwrap();
         pin.sink.set_level(id, pin.line, Level::from_bool(!low));
         pin
@@ -213,9 +213,9 @@
         assert_eq!(echo.take(), []);
     }
 
-    use crate::dev::rp2::io_bank0;
-    use crate::dev::rp2::pins::IoBank;
-    use crate::dev::rp2::pins::testkit::{A, mux, probe};
+    use crate::io_bank0;
+    use crate::pins::IoBank;
+    use crate::pins::testkit::{A, mux, probe};
 
     /// SPI0 on a bank: RX on GP16, CSn GP17, SCK GP18, TX GP19.
     fn on_pins(cs: Option<u8>) -> (Spi, Arc<Echo>, IoBank) {
@@ -259,13 +259,13 @@
         assert_eq!(echo.take(), [Event::Word(0x34)]);
         // RX with its input buffer off is no pin either.
         mux(bank, 16, FUNCSEL_SPI);
-        bank.pad_write(16, AliasOp::Clear, crate::dev::rp2::pins::PAD_IE);
+        bank.pad_write(16, AliasOp::Clear, crate::pins::PAD_IE);
         assert_eq!(exchange(&dev, 0x56), 0);
-        bank.pad_write(16, AliasOp::Set, crate::dev::rp2::pins::PAD_IE);
+        bank.pad_write(16, AliasOp::Set, crate::pins::PAD_IE);
         echo.take();
         // SCK on no pin — here with its pad's output disabled: nothing is
         // exchanged and RX reads its own pin, pulled down or held up.
-        bank.pad_write(18, AliasOp::Set, crate::dev::rp2::pins::PAD_OD);
+        bank.pad_write(18, AliasOp::Set, crate::pins::PAD_OD);
         assert_eq!(exchange(&dev, 0x78), 0);
         bank.set_external(16, Some(true));
         assert_eq!(exchange(&dev, 0x78), 0xff);
@@ -305,7 +305,7 @@
     fn a_gpio_chip_select_frames_a_transfer() {
         let (dev, echo) = board(None);
         spi_init(&dev, 2, 3);
-        let id = crate::core::wire::WireIdAllocator::new().alloc();
+        let id = rsemu_core::wire::WireIdAllocator::new().alloc();
         let pin = Device::sink(&dev, "csn0", &[id]).unwrap();
         assert!(Device::sink(&dev, "csn8", &[id]).is_none());
         pin.sink.set_level(id, pin.line, Level::High);
@@ -364,8 +364,8 @@
     }
 
     /// A jumper: `from`'s level into `to`.
-    fn jumper(io: &IoBank, from: &str, to: &str) -> Arc<crate::core::wire::Wire> {
-        use crate::core::wire::{Wire, WireIdAllocator};
+    fn jumper(io: &IoBank, from: &str, to: &str) -> Arc<rsemu_core::wire::Wire> {
+        use rsemu_core::wire::{Wire, WireIdAllocator};
         let id = WireIdAllocator::new().alloc();
         let back = Device::sink(io, to, &[id]).expect("a pin is an input");
         let wire = Wire::builder()
@@ -507,7 +507,7 @@
     /// SPI0 the master and SPI1 a slave on one bank, jumpered: SCK GP18 to
     /// GP14, CSn GP17 to GP13, TX GP19 to RX GP12, and the slave's TX GP15
     /// to the master's RX GP16.
-    fn master_and_slave(spo: bool, sph: bool) -> (Spi, Spi, IoBank, Vec<Arc<crate::core::wire::Wire>>) {
+    fn master_and_slave(spo: bool, sph: bool) -> (Spi, Spi, IoBank, Vec<Arc<rsemu_core::wire::Wire>>) {
         let io = io_bank0::with_pins(30);
         let (master, _) = board(None);
         let (slave, _) = board(None);
@@ -586,7 +586,7 @@
         run_wired(&[&master, &slave], &io, FRAME / 2 + 1, || {});
         for (dev, name) in [(&master, "master"), (&slave, "slave")] {
             let (restored, _) = board(None);
-            crate::dev::rp2::round_trip(dev, &restored);
+            crate::round_trip(dev, &restored);
             let before = dev.shared.state.lock().clone();
             let after = restored.shared.state.lock().clone();
             assert_eq!(before, after, "{name}");
@@ -725,7 +725,7 @@
         }
         tick(&saved, FRAME + 7);
         let (restored, echo) = board(None);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = saved.shared.state.lock().clone();
         let after = restored.shared.state.lock().clone();
         assert_eq!(before, after, "identical state");
@@ -748,7 +748,7 @@
 
     #[test]
     fn the_resets_line_abandons_the_frame_and_restores_the_registers() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let (dev, echo) = board(Some(0));
         let (_wi, irq) = watch(&dev, IRQ_PIN);

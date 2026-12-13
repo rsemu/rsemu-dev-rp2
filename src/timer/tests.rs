@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::space::MemOps;
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_core::space::MemOps;
+    use crate::tickin::probe::watch;
 
     fn read(dev: &Timer, offset: u64) -> u32 {
         dev.regs.read_reg(offset, MemAttrs::DEFAULT).unwrap()
@@ -331,7 +331,7 @@
         // The restored machine's wire exists too, and starts low.
         tickin::drive(&*restored.regs, false);
         let (_w, irq2) = watch(&restored, "irq2");
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
 
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
@@ -371,7 +371,7 @@
 
     #[test]
     fn the_class_is_registrable_and_agrees_with_its_schema() {
-        let mut reg = crate::core::Registry::new();
+        let mut reg = rsemu_core::Registry::new();
         register(&mut reg).unwrap();
         assert!(register(&mut reg).is_err());
         let dev = reg.create(CLASS_NAME, &Props::new()).unwrap();
@@ -383,8 +383,8 @@
             schema.port_named(tickin::ENABLE_PIN).map(|p| p.dir),
             Some(PortDir::In)
         );
-        let ids = crate::core::wire::WireIdAllocator::new();
-        let wire = crate::core::wire::Wire::builder()
+        let ids = rsemu_core::wire::WireIdAllocator::new();
+        let wire = rsemu_core::wire::Wire::builder()
             .source(ids.alloc())
             .build_shared();
         assert!(dev.connect("irq4", WireSource::new(wire, ids.alloc())).is_err());
@@ -395,7 +395,7 @@
 
     #[test]
     fn the_resets_line_zeroes_the_timer_and_holds_it_still() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         let dev = started();
         let (_w, irq0) = watch(&dev, "irq0");

@@ -5,7 +5,7 @@
 
 // Every board is optional; a build with none still compiles this module.
 #[allow(unused_imports)]
-use crate::machine::{BuiltinImage, Catalog, CatalogEntry};
+use rsemu_core::machine::{BuiltinImage, Catalog, CatalogEntry};
 
 /// A Raspberry Pi RP2350A with a Pico 2's crystal and flash around it.
 ///
@@ -43,19 +43,19 @@ pub static RP2350A_RISCV: CatalogEntry = CatalogEntry {
 /// If a board or template of the same name and different text is already in
 /// the catalog, or registering a family fails.
 #[allow(unused_variables)]
-pub(crate) fn register(c: &mut Catalog) -> crate::core::Result<()> {
+pub(crate) fn register(c: &mut Catalog) -> rsemu_core::Result<()> {
     #[cfg(feature = "machine-rp2350a")]
     {
-        crate::cpu::arm::register(c)?;
-        crate::dev::storage::register(c)?;
-        crate::dev::usb::register(c)?;
+        rsemu_cpu_arm::register(c)?;
+        rsemu_dev_storage::register(c)?;
+        rsemu_dev_usb::register(c)?;
         c.add_machine(&RP2350A)?;
     }
     #[cfg(feature = "machine-rp2350a-riscv")]
     {
-        crate::cpu::riscv::register(c)?;
-        crate::dev::storage::register(c)?;
-        crate::dev::usb::register(c)?;
+        rsemu_cpu_riscv::register(c)?;
+        rsemu_dev_storage::register(c)?;
+        rsemu_dev_usb::register(c)?;
         c.add_machine(&RP2350A_RISCV)?;
     }
     Ok(())

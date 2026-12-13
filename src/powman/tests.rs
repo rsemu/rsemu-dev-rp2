@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::space::MemOps;
-    use crate::dev::rp2::tickin::probe::watch;
+    use rsemu_core::space::MemOps;
+    use crate::tickin::probe::watch;
 
     const KEY: u32 = PASSWORD << 16;
     const SET: u64 = 0x2000;
@@ -87,7 +87,7 @@
     /// outputs is pulsed.
     #[test]
     fn a_watchdog_event_is_the_chip_level_reset_wdsel_selects() {
-        use crate::dev::rp2::resetin::testkit::strobe;
+        use crate::resetin::testkit::strobe;
 
         let dev = Powman::default();
         let (_w1, chip) = watch(&dev, CHIP_RESET_PIN);
@@ -184,7 +184,7 @@
     /// when the request is written makes POWMAN ignore it.
     #[test]
     fn a_gpio_power_up_source_wakes_a_powered_down_core() {
-        use crate::dev::rp2::pins::testkit::mux;
+        use crate::pins::testkit::mux;
         let dev = Powman::default();
         let bank = PinBank::bank0(30);
         dev.attach_banks(Some(Arc::clone(&bank)), None);
@@ -227,7 +227,7 @@
 
         // The latch is state.
         let restored = Powman::default();
-        crate::dev::rp2::round_trip(&dev, &restored);
+        crate::round_trip(&dev, &restored);
     }
 
     /// A board that cannot stop its processors: the request waits for ever,
@@ -504,7 +504,7 @@
 
         let restored = Powman::default();
         let (_w, irq_timer) = watch(&restored, IRQ_TIMER_PIN);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::power_on());
@@ -531,7 +531,7 @@
 
     #[test]
     fn the_class_is_registrable_and_agrees_with_its_schema() {
-        let mut reg = crate::core::Registry::new();
+        let mut reg = rsemu_core::Registry::new();
         register(&mut reg).unwrap();
         assert!(register(&mut reg).is_err());
         let dev = reg.create(CLASS_NAME, &Props::new()).unwrap();
@@ -542,8 +542,8 @@
             schema.port_named(IRQ_TIMER_PIN).map(|p| p.dir),
             Some(PortDir::Out)
         );
-        let ids = crate::core::wire::WireIdAllocator::new();
-        let wire = crate::core::wire::Wire::builder()
+        let ids = rsemu_core::wire::WireIdAllocator::new();
+        let wire = rsemu_core::wire::Wire::builder()
             .source(ids.alloc())
             .build_shared();
         assert!(dev.connect("irq", WireSource::new(wire, ids.alloc())).is_err());

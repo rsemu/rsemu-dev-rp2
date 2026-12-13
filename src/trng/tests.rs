@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::space::MemOps;
-    use crate::dev::rp2::sha256::Sha256;
+    use rsemu_core::space::MemOps;
+    use crate::sha256::Sha256;
 
     const SET: u64 = 0x2000;
 
@@ -328,7 +328,7 @@
         }
         tick(&saved, 10);
         let restored = Trng::with_config(11, 1);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         let before = *saved.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert!(before.collecting);
@@ -351,8 +351,8 @@
 
     #[test]
     fn the_resets_line_resets_the_registers_and_not_the_generator() {
-        use crate::dev::rp2::resetin::testkit as line;
-        use crate::dev::rp2::tickin::probe::watch;
+        use crate::resetin::testkit as line;
+        use crate::tickin::probe::watch;
 
         let collect = |dev: &Trng| -> Vec<u32> {
             write(dev, RND_SOURCE_ENABLE, 1);

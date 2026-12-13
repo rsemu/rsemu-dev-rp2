@@ -326,8 +326,8 @@
 
     #[test]
     fn the_nmi_outputs_follow_the_fault_latch() {
-        use crate::core::sync::AtomicBool;
-        use crate::core::wire::{Wire, WireIdAllocator};
+        use rsemu_core::sync::AtomicBool;
+        use rsemu_core::wire::{Wire, WireIdAllocator};
 
         #[derive(Debug, Default)]
         struct Probe(AtomicBool);
@@ -377,7 +377,7 @@
         run(&dev, 0, mrc(2, 0, 0), 0);
         run(&dev, 1, mcr(4, 0x17, 0), 0);
         let copy = rcp();
-        crate::dev::rp2::round_trip(&dev, &copy);
+        crate::round_trip(&dev, &copy);
         // One lock at a time: both are `DEVICE`-ranked.
         let saved = dev.shared.state.lock().cores;
         let loaded = copy.shared.state.lock().cores;
@@ -392,14 +392,14 @@
         // A latched fault survives too.
         run(&dev, 0, PANIC, 0);
         let copy = rcp();
-        crate::dev::rp2::round_trip(&dev, &copy);
+        crate::round_trip(&dev, &copy);
         assert!(copy.faulted(0) && copy.faulted(1));
         assert_eq!(run(&copy, 1, STATUS, 0), Outcome::Stall);
     }
 
     #[test]
     fn the_classes_register_and_validate() {
-        let mut registry = crate::core::Registry::new();
+        let mut registry = rsemu_core::Registry::new();
         register(&mut registry).unwrap();
         assert_eq!(schemas().len(), 1);
         assert!(Rcp::new(&Props::new().with("bogus", 1u64)).is_err());

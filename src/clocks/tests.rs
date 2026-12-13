@@ -1,13 +1,13 @@
     use super::*;
-    use crate::core::clock::ClockForest;
-    use crate::core::props::Value;
-    use crate::dev::rp2::clksrc::testing::watch_irq;
-    use crate::dev::rp2::pll::Pll;
-    use crate::dev::rp2::pll::tests::sdk_pll_init;
-    use crate::dev::rp2::rosc::Rosc;
-    use crate::dev::rp2::rosc::tests::boot_rom_speed_up;
-    use crate::dev::rp2::xosc::Xosc;
-    use crate::dev::rp2::xosc::tests::{boot_rom_xosc_enable, sdk_xosc_init};
+    use rsemu_core::clock::ClockForest;
+    use rsemu_core::props::Value;
+    use crate::clksrc::testing::watch_irq;
+    use crate::pll::Pll;
+    use crate::pll::tests::sdk_pll_init;
+    use crate::rosc::Rosc;
+    use crate::rosc::tests::boot_rom_speed_up;
+    use crate::xosc::Xosc;
+    use crate::xosc::tests::{boot_rom_xosc_enable, sdk_xosc_init};
 
     const MHZ: u64 = 1_000_000;
 
@@ -163,10 +163,10 @@
     /// was never started, stops no processor.
     #[test]
     fn dormant_is_high_only_while_a_sleeping_oscillator_has_taken_clk_sys() {
-        use crate::core::device::Device;
-        use crate::core::wire::{Level, WireId};
-        use crate::dev::rp2::tickin::probe::watch;
-        use crate::dev::rp2::xosc::WAKE_PIN;
+        use rsemu_core::device::Device;
+        use rsemu_core::wire::{Level, WireId};
+        use crate::tickin::probe::watch;
+        use crate::xosc::WAKE_PIN;
 
         const XOSC_DORMANT: u64 = 0x08;
         const COMA: u32 = 0x636f_6d61;
@@ -175,7 +175,7 @@
         let (_wire, dormant) = watch(c, DORMANT_PIN);
         let coma = |dev: &dyn Device| {
             let region = dev.region("").expect("registers");
-            let crate::core::space::RegionKind::Io(ops) = region.kind() else {
+            let rsemu_core::space::RegionKind::Io(ops) = region.kind() else {
                 unreachable!("a register block");
             };
             ops.write(XOSC_DORMANT, &COMA.to_le_bytes(), MemAttrs::DEFAULT)
@@ -223,9 +223,9 @@
     /// is closed — or the chip is DORMANT, whatever the gates say.
     #[test]
     fn the_gates_follow_sleep_and_stop_what_they_close() {
-        use crate::core::device::Device;
-        use crate::core::wire::{Level, WireId};
-        use crate::dev::rp2::xosc::WAKE_PIN;
+        use rsemu_core::device::Device;
+        use rsemu_core::wire::{Level, WireId};
+        use crate::xosc::WAKE_PIN;
 
         let b = board();
         let c = &b.clocks;
@@ -286,7 +286,7 @@
         sdk_clock_configure_undivided(c, Clock::SYS, 0, 0);
         let _ = gates();
         let region = b.xosc.region("").expect("registers");
-        let crate::core::space::RegionKind::Io(ops) = region.kind() else {
+        let rsemu_core::space::RegionKind::Io(ops) = region.kind() else {
             unreachable!("a register block");
         };
         ops.write(XOSC_DORMANT, &0x636f_6d61u32.to_le_bytes(), MemAttrs::DEFAULT)
@@ -516,7 +516,7 @@
         assert_eq!(read(&b.clocks, RESUS_STATUS), 0);
         assert!(!probe.is_high());
         // pll_deinit: PWR = all powered down.
-        crate::dev::rp2::pll::tests::write(&b.pll_sys, 0x04, 0x2d, AliasOp::Write);
+        crate::pll::tests::write(&b.pll_sys, 0x04, 0x2d, AliasOp::Write);
         assert_eq!(read(&b.clocks, RESUS_STATUS), 1);
         assert_eq!((read(&b.clocks, INTR), read(&b.clocks, INTS)), (1, 1));
         assert!(probe.is_high());
@@ -534,7 +534,7 @@
         assert_eq!(read(&b.clocks, RESUS_STATUS), 1);
         // A snapshot carries it.
         let restored = Clocks::default();
-        crate::dev::rp2::round_trip(&b.clocks, &restored);
+        crate::round_trip(&b.clocks, &restored);
         assert_eq!(read(&restored, RESUS_STATUS), 1);
     }
 
@@ -568,7 +568,7 @@
         // machine: they are wiring.
         let restored = Clocks::default();
         restored.connect_sources(Some(b.xosc.source()), Some(b.rosc.source()), None, None);
-        crate::dev::rp2::round_trip(c, &restored);
+        crate::round_trip(c, &restored);
         let before = *c.regs.state.lock();
         assert_eq!(before, *restored.regs.state.lock());
         assert_ne!(before, State::power_on());

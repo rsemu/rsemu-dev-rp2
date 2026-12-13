@@ -1,6 +1,6 @@
     use super::*;
-    use crate::core::props::Value;
-    use crate::core::space::MemOps;
+    use rsemu_core::props::Value;
+    use rsemu_core::space::MemOps;
 
     fn read(dev: &Sysinfo, offset: u64) -> u32 {
         dev.regs.read_reg(offset, MemAttrs::DEFAULT).unwrap()
@@ -51,14 +51,14 @@
     fn a_snapshot_round_trips_to_identical_state() {
         let saved = Sysinfo::with_values(0x3000_4927, 1, 7);
         let restored = Sysinfo::with_values(0x3000_4927, 1, 7);
-        crate::dev::rp2::round_trip(&saved, &restored);
+        crate::round_trip(&saved, &restored);
         assert_eq!(saved.chip_id(), restored.chip_id());
         assert_eq!(read(&restored, GITREF_RP2350), 7);
     }
 
     #[test]
     fn a_block_held_in_reset_reads_zero() {
-        use crate::dev::rp2::resetin::testkit as line;
+        use crate::resetin::testkit as line;
 
         // RP2350-E23: PACKAGE_SEL "is read as zero" while SYSINFO is in reset.
         let dev = Sysinfo::new(&Props::new()).unwrap();

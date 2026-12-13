@@ -3,10 +3,10 @@
 //! transaction methods as the host.
 
 use super::*;
-use crate::bus::usb::host::{ControlTransfer, Progress, get_descriptor};
-use crate::core::space::RegionKind;
-use crate::dev::rp2::resetin::testkit;
-use crate::dev::rp2::tickin::probe::watch;
+use rsemu_bus::usb::host::{ControlTransfer, Progress, get_descriptor};
+use rsemu_core::space::RegionKind;
+use crate::resetin::testkit;
+use crate::tickin::probe::watch;
 
 const SET: u64 = 0x2000;
 const CLR: u64 = 0x3000;
@@ -267,7 +267,7 @@ fn a_stopped_clk_usb_answers_nothing() {
         Status::Ack
     );
     // A clock tree with nothing in it: every generator is stopped.
-    let clocks = crate::dev::rp2::clocks::Clocks::new(&Props::new()).unwrap();
+    let clocks = crate::clocks::Clocks::new(&Props::new()).unwrap();
     dev.connect_clocks(clocks.rates());
     assert_eq!(
         dev.bus().setup(ADDR0, 0, get_descriptor(1, 0, 18)),
@@ -848,7 +848,7 @@ fn a_snapshot_round_trips_to_identical_state_with_transfers_in_flight() {
     Device::advance_to(&saved, 5000);
 
     let restored = dev();
-    crate::dev::rp2::round_trip(&saved, &restored);
+    crate::round_trip(&saved, &restored);
     // One lock at a time: both are DEVICE rank.
     let before = saved.regs.state.lock().clone();
     assert_eq!(before, *restored.regs.state.lock());
@@ -878,7 +878,7 @@ fn a_snapshot_round_trips_to_identical_state_with_transfers_in_flight() {
 
     // A snapshot of a block off the bus unplugs one that was on it.
     let idle = dev();
-    crate::dev::rp2::round_trip(&idle, &restored);
+    crate::round_trip(&idle, &restored);
     assert!(!restored.is_attached());
     assert!(!restored.bus().connected(0));
 }
@@ -902,7 +902,7 @@ fn a_dropped_controller_is_freed_though_its_gadget_is_on_the_bus() {
 
 #[test]
 fn the_class_builds_from_properties_and_refuses_what_it_does_not_know() {
-    let mut registry = crate::core::Registry::new();
+    let mut registry = rsemu_core::Registry::new();
     register(&mut registry).unwrap();
     let dev = registry
         .create(CLASS_NAME, &Props::new().with("bus", "usb"))
@@ -926,8 +926,8 @@ fn the_class_builds_from_properties_and_refuses_what_it_does_not_know() {
 /// buffers as memory.
 #[test]
 fn the_ram_through_an_address_space_is_control_words_and_plain_memory() {
-    use crate::core::space::{AddressSpace, Perms};
-    use crate::core::value::Width;
+    use rsemu_core::space::{AddressSpace, Perms};
+    use rsemu_core::value::Width;
     const BASE: u64 = 0x5010_0000;
     let dev = dev();
     let space = AddressSpace::new("mem", 32);

@@ -23,9 +23,9 @@
 //! waiting for moves — a register access, an IRQ flag, a pin — when every
 //! blocked machine is retried once and blocks again if it was not for it.
 
-use crate::core::error::Result;
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::dev::rp2::alias::AliasOp;
+use rsemu_core::error::Result;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use crate::alias::AliasOp;
 
 /// How many PIO blocks an RP2350 has.
 pub(super) const BLOCKS: usize = 3;
@@ -1269,7 +1269,7 @@ impl Core {
     /// the instant it runs: [`Core::instr_samples`].)
     ///
     /// These are the pins whose edges the group has to be given one by one
-    /// ([`PinClient::observed`](crate::dev::rp2::pins::PinClient::observed)).
+    /// ([`PinClient::observed`](crate::pins::PinClient::observed)).
     pub(super) fn sampled_pins(&self) -> u32 {
         let mut pins = 0u32;
         for block in &self.blocks {
