@@ -1,4 +1,5 @@
 //! Raspberry Pi RP2350 peripherals.
+#![cfg(feature = "dev-rp2350")]
 //!
 //! The blocks an RP2350 is built from, as separate device classes a
 //! `.machine` file places at the addresses the datasheet gives them. Nothing
@@ -70,7 +71,6 @@
 //! why the feature brings `bus-spi` and `bus-i2c`; [`usb`] is a device on
 //! [`rsemu_bus::usb`], or its host, which is why it brings `bus-usb`.
 
-#![cfg(feature = "dev-rp2350")]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 

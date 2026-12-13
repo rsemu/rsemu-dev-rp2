@@ -35,19 +35,19 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-core = { version = "0.2.3", default-features = false }
-rsemu-bus = { version = "0.2", default-features = false }
+rsemu-core = { version = "0.2.3", default-features = false, optional = true }
+rsemu-bus = { version = "0.2", default-features = false, optional = true }
 rsemu-cpu-riscv = { version = "0.2", default-features = false, optional = true }
-rsemu-cpu-arm = { version = "0.4", default-features = false }
-rsemu-dev-platform = { version = "0.2", default-features = false }
+rsemu-cpu-arm = { version = "0.4", default-features = false, optional = true }
+rsemu-dev-platform = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-storage = { version = "0.2", default-features = false, optional = true }
-rsemu-dev-display = { version = "0.2", default-features = false }
+rsemu-dev-display = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-usb = { version = "0.2", default-features = false, optional = true }
 
-# What the integration tests add on top of the crate's own dependencies: the
-# AT24C EEPROM the I2C tests hang on a bus, and the USB HID mouse the
-# host-mode test plugs into the controller.
+# The test catalog registers ARM even without an ARM board. The I2C tests
+# attach an AT24C EEPROM and the USB host-mode test uses a HID mouse.
 [dev-dependencies]
+rsemu-cpu-arm = { version = "0.4", default-features = false }
 rsemu-dev-secure = { version = "0.2", default-features = false, features = ["std", "dev-at24c"] }
 rsemu-dev-usb = { version = "0.2", default-features = false, features = ["std", "dev-usb-hid"] }
 
@@ -72,7 +72,7 @@ required-features = ["machine-rp2350a"]
 default = ["std", "dev-rp2350"]
 
 # `cpu-arm`'s `cpu-arm-v7m`, forwarded: the code here names it.
-cpu-arm-v7m = ["rsemu-cpu-arm/cpu-arm-v7m"]
+cpu-arm-v7m = ["dep:rsemu-cpu-arm", "rsemu-cpu-arm/cpu-arm-v7m"]
 
 # `cpu-arm`'s `cpu-arm-v8m`, forwarded: the code here names it.
 cpu-arm-v8m = ["rsemu-cpu-arm/cpu-arm-v8m", "cpu-arm-v7m"]
@@ -100,19 +100,19 @@ dev-psram-qspi = ["rsemu-dev-storage", "rsemu-dev-storage/dev-psram-qspi", "rsem
 # `dev-medium` because the OTP (`rp.otp`) is storage a guest writes: its fuse
 # array can be a host file (`--drive otp=otp.bin`), through the seam every
 # drive uses. That feature is empty -- no dependency, one `no_std` module.
-dev-rp2350 = ["rsemu-dev-platform/dev-arm", "rsemu-bus/bus-spi", "rsemu-bus/bus-i2c", "rsemu-bus/bus-usb", "rsemu-core/dev-medium", "rsemu-core/dev-fdt", "rsemu-dev-platform/dev-rp2350"]
+dev-rp2350 = ["dep:rsemu-core", "dep:rsemu-bus", "dep:rsemu-dev-platform", "rsemu-dev-platform/dev-arm", "rsemu-bus/bus-spi", "rsemu-bus/bus-i2c", "rsemu-bus/bus-usb", "rsemu-core/dev-medium", "rsemu-core/dev-fdt", "rsemu-dev-platform/dev-rp2350"]
 
 # `dev-display`'s `dev-ssd1306`, forwarded: the code here names it.
-dev-ssd1306 = ["rsemu-dev-display/dev-ssd1306", "rsemu-bus/bus-i2c", "rsemu-bus/bus-spi"]
+dev-ssd1306 = ["dep:rsemu-dev-display", "rsemu-dev-display/dev-ssd1306", "rsemu-bus/bus-i2c", "rsemu-bus/bus-spi"]
 
 # `dev-display`'s `dev-ssd16xx`, forwarded: the code here names it.
-dev-ssd16xx = ["rsemu-dev-display/dev-ssd16xx", "rsemu-bus/bus-spi"]
+dev-ssd16xx = ["dep:rsemu-dev-display", "rsemu-dev-display/dev-ssd16xx", "rsemu-bus/bus-spi"]
 
 # `dev-display`'s `dev-st77xx`, forwarded: the code here names it.
-dev-st77xx = ["rsemu-dev-display/dev-st77xx", "rsemu-bus/bus-i8080", "rsemu-bus/bus-spi"]
+dev-st77xx = ["dep:rsemu-dev-display", "rsemu-dev-display/dev-st77xx", "rsemu-bus/bus-i8080", "rsemu-bus/bus-spi"]
 
 # `dev-display`'s `dev-uc81xx`, forwarded: the code here names it.
-dev-uc81xx = ["rsemu-dev-display/dev-uc81xx", "rsemu-bus/bus-spi"]
+dev-uc81xx = ["dep:rsemu-dev-display", "rsemu-dev-display/dev-uc81xx", "rsemu-bus/bus-spi"]
 
 # The RP2350A board (machines/rp2350a.machine plus the classes it names): a
 # Raspberry Pi RP2350A as a Pico 2 carries it -- two Cortex-M33 cores with
@@ -136,7 +136,7 @@ machine-rp2350a-riscv = ["rsemu-cpu-riscv", "rsemu-cpu-riscv/cpu-riscv", "dev-rp
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-bus/std", "rsemu-core/std", "rsemu-cpu-arm/std", "rsemu-cpu-riscv?/std", "rsemu-dev-display/std", "rsemu-dev-platform/std", "rsemu-dev-storage?/std", "rsemu-dev-usb?/std"]
+std = ["rsemu-bus?/std", "rsemu-core?/std", "rsemu-cpu-arm?/std", "rsemu-cpu-riscv?/std", "rsemu-dev-display?/std", "rsemu-dev-platform?/std", "rsemu-dev-storage?/std", "rsemu-dev-usb?/std"]
 
 # The optional dependency on `rsemu-cpu-riscv`, turned on by the features that need it.
 rsemu-cpu-riscv = ["dep:rsemu-cpu-riscv"]
